@@ -25,7 +25,7 @@ function test(description, fn) {
 }
 
 console.log("=================================================");
-console.log("INDU RO SERVICE — Running Automated Audit Tests");
+console.log("Indu Enterprises — Running Automated Audit Tests");
 console.log("=================================================\n");
 
 // ---------------------------------------------------------------------
@@ -104,6 +104,45 @@ test("Year filter spans Jan 01 to Dec 31 inclusive", () => {
   const { filtered } = app.filterInvoicesByPeriod(list, "year", ref);
   assert.strictEqual(filtered.length, 3);
   assert.deepStrictEqual(filtered.map((x) => x.refNo), ["104", "103", "102"]);
+});
+
+// ---------------------------------------------------------------------
+// Quotation Feature & Validity Tests
+// ---------------------------------------------------------------------
+console.log("\nQuotation Feature Tests:");
+
+test("calcQuotationValidity calculates exact validity date", () => {
+  assert.strictEqual(app.calcQuotationValidity("2026-11-01", 15), "16/11/2026");
+  assert.strictEqual(app.calcQuotationValidity("2026-11-01", 30), "01/12/2026");
+});
+
+test("Quotation numbering generates QT-1001 sequence", () => {
+  const qNum = app.generateQuotationRefNo();
+  assert.strictEqual(qNum, "QT-1001");
+});
+
+test("toDbRow & fromDbRow handle quotation type and validity days", () => {
+  const db = new InvoiceDatabase();
+  const quotationObj = {
+    id: "q-1",
+    type: "quotation",
+    refNo: "QT-1001",
+    customerName: "Ramesh",
+    customerPhone: "9876543210",
+    issueDate: "2026-11-28",
+    paymentMode: "Pending",
+    profit: 0,
+    validDays: 20,
+    notes: "Estimate only",
+    items: [{ name: "RO Membrane", qty: 1, price: 2500 }],
+  };
+  const row = db.toDbRow(quotationObj);
+  assert.strictEqual(row.type, "quotation");
+  assert.strictEqual(row.valid_days, 20);
+
+  const mappedBack = db.fromDbRow(row);
+  assert.strictEqual(mappedBack.type, "quotation");
+  assert.strictEqual(mappedBack.validDays, 20);
 });
 
 // ---------------------------------------------------------------------

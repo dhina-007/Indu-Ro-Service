@@ -93,7 +93,10 @@ async function downloadPdf() {
 
   const state = getFormState();
   const totals = typeof calcTotals === "function" ? calcTotals(state) : { qtyTotal: 0, total: 0 };
-  const filename = `INDU-RO-Invoice-${state.refNo || "draft"}.pdf`;
+  const isQuotation = state.type === "quotation";
+  const filename = isQuotation
+    ? `Indu-Enterprises-Quotation-${state.refNo || "draft"}.pdf`
+    : `Indu-Enterprises-Invoice-${state.refNo || "draft"}.pdf`;
 
   showToast("Preparing PDF…");
 
@@ -351,15 +354,17 @@ function buildInvoicePdfBlob(state, totals) {
   // Left Header Text
   let y = pageH - 34;
 
+  const isQuotation = state.type === "quotation";
+  const docBadgeText = isQuotation ? "QUOTATION" : "TAX INVOICE";
   ops.push("BT");
-  ops.push(`/F2 8 Tf ${rgb(11, 127, 196)} rg`);
-  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("TAX INVOICE")}) Tj`);
+  ops.push(`/F2 8 Tf ${isQuotation ? rgb(123, 31, 162) : rgb(11, 127, 196)} rg`);
+  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape(docBadgeText)}) Tj`);
   ops.push("ET");
 
   y -= 18;
   ops.push("BT");
   ops.push(`/F2 16 Tf ${rgb(29, 42, 53)} rg`);
-  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("INDU RO SERVICE")}) Tj`);
+  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("Indu Enterprises")}) Tj`);
   ops.push("ET");
 
   y -= 14;
@@ -397,11 +402,11 @@ function buildInvoicePdfBlob(state, totals) {
   const metaR = R - 135;
   let my = boxTop - 15;
 
-  // BILL TO & INVOICE NO
+  // BILL TO & INVOICE NO / QUOTATION NO
   ops.push("BT");
   ops.push(`/F2 7.5 Tf ${rgb(11, 127, 196)} rg`);
   ops.push(`1 0 0 1 ${metaL} ${my} Tm (${pdfEscape("BILL TO")}) Tj`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("INVOICE NO")}) Tj`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(isQuotation ? "QUOTATION NO" : "INVOICE NO")}) Tj`);
   ops.push("ET");
 
   // Customer Name & Ref No
@@ -412,13 +417,13 @@ function buildInvoicePdfBlob(state, totals) {
   ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(String(state.refNo || "-"))}) Tj`);
   ops.push("ET");
 
-  // Phone & DATE OF ISSUE
+  // Phone & DATE OF ISSUE / DATE OF ESTIMATE
   my -= 13;
   ops.push("BT");
   ops.push(`/F2 9.5 Tf ${rgb(11, 127, 196)} rg`);
   ops.push(`1 0 0 1 ${metaL} ${my} Tm (${pdfEscape(state.customerPhone || "-")}) Tj`);
   ops.push(`/F2 7.5 Tf ${rgb(11, 127, 196)} rg`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("DATE OF ISSUE")}) Tj`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(isQuotation ? "DATE OF ESTIMATE" : "DATE OF ISSUE")}) Tj`);
   ops.push("ET");
 
   // Date value
@@ -428,18 +433,23 @@ function buildInvoicePdfBlob(state, totals) {
   ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(formatDateDisplay(state.issueDate))}) Tj`);
   ops.push("ET");
 
-  // PAYMENT label
+  // PAYMENT / VALID UNTIL label
   my -= 12;
   ops.push("BT");
   ops.push(`/F2 7.5 Tf ${rgb(11, 127, 196)} rg`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("PAYMENT")}) Tj`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(isQuotation ? "VALID UNTIL" : "PAYMENT")}) Tj`);
   ops.push("ET");
 
-  // Payment mode value
+  // Payment mode or validity value
   my -= 10;
   ops.push("BT");
   ops.push(`/F1 8.5 Tf ${rgb(29, 42, 53)} rg`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(state.paymentMode || "Paid - UPI / Cash")}) Tj`);
+  if (isQuotation) {
+    const validUntilStr = state.validUntil || (typeof calcQuotationValidity === "function" ? calcQuotationValidity(state.issueDate, state.validDays || 15) : `${state.validDays || 15} Days`);
+    ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(`${validUntilStr} (${state.validDays || 15} days)`)}) Tj`);
+  } else {
+    ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(state.paymentMode || "Paid - UPI / Cash")}) Tj`);
+  }
   ops.push("ET");
 
   // Table setup
@@ -536,11 +546,12 @@ function buildInvoicePdfBlob(state, totals) {
   ops.push("ET");
   rightText(colQty, y, formatQty(totals.qtyTotal), 9.5, true);
 
-  // Grand Total row
+  // Grand Total / Estimate total row
   y -= 18;
   ops.push(`${rgb(234, 245, 252)} rg`);
   ops.push(`${L} ${y - 6} ${W} 22 re f`);
-  rightText(colPrice - 10, y, "Grand total", 11, true, rgb(29, 42, 53));
+  const grandLabel = isQuotation ? "Estimate total" : "Grand total";
+  rightText(colPrice - 10, y, grandLabel, 11, true, rgb(29, 42, 53));
   rightText(colAmt, y, "Rs " + formatMoney(totals.total), 11, true, rgb(29, 42, 53));
 
   // Amount in words
@@ -557,6 +568,16 @@ function buildInvoicePdfBlob(state, totals) {
     ops.push(`${rgb(84, 110, 122)} rg`);
     ops.push(
       `1 0 0 1 ${L} ${y} Tm (${pdfEscape("Notes: " + String(state.notes).substring(0, 90))}) Tj`
+    );
+    ops.push("ET");
+  }
+
+  if (isQuotation) {
+    y -= 14;
+    ops.push("BT /F1 8 Tf");
+    ops.push(`${rgb(107, 122, 136)} rg`);
+    ops.push(
+      `1 0 0 1 ${L} ${y} Tm (${pdfEscape("Note: This is an estimate quotation and not a tax invoice.")}) Tj`
     );
     ops.push("ET");
   }
