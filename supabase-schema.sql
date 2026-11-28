@@ -1,5 +1,5 @@
 -- =======================================================
--- INDU RO SERVICE — Supabase PostgreSQL Database Schema
+-- Indu Enterprises — Supabase PostgreSQL Database Schema
 -- Run this script in the Supabase SQL Editor:
 -- https://supabase.com/dashboard/project/kyakvqoxfyvgpjklhflo/sql
 -- =======================================================
@@ -23,11 +23,14 @@ CREATE TABLE IF NOT EXISTS public.invoices (
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Ensure profit column exists on existing tables
+-- Ensure profit, type and valid_days columns exist on existing tables
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'invoice';
 ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS profit NUMERIC DEFAULT 0;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS valid_days INTEGER DEFAULT 15;
 
 -- 3. Create indexes for quick search and sorting
 CREATE INDEX IF NOT EXISTS idx_invoices_ref_no ON public.invoices (ref_no);
+CREATE INDEX IF NOT EXISTS idx_invoices_type ON public.invoices (type);
 CREATE INDEX IF NOT EXISTS idx_invoices_issue_date ON public.invoices (issue_date DESC);
 CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON public.invoices (created_at DESC);
 

@@ -61,7 +61,7 @@ app.get("/api/health", async (req, res) => {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/`, { headers });
     res.json({
       status: "ok",
-      service: "INDU RO Invoice Service",
+      service: "Indu Enterprises Service",
       database: r.status === 200 ? "connected" : "unreachable",
       port: PORT,
       timestamp: new Date().toISOString(),
@@ -94,12 +94,14 @@ app.post("/api/invoices", async (req, res) => {
     const inv = req.body;
     const row = {
       id: inv.id,
+      type: inv.type || "invoice",
       ref_no: inv.ref_no || inv.refNo || "",
       customer_name: inv.customer_name || inv.customerName || "",
       customer_phone: inv.customer_phone || inv.customerPhone || "",
       issue_date: inv.issue_date || inv.issueDate,
       payment_mode: inv.payment_mode || inv.paymentMode || "Paid – UPI / Cash",
       profit: parseFloat(inv.profit) || 0,
+      valid_days: inv.valid_days !== undefined ? inv.valid_days : (inv.validDays !== undefined ? inv.validDays : 15),
       notes: inv.notes || "",
       items: inv.items || [],
       updated_at: new Date().toISOString(),
@@ -150,5 +152,5 @@ app.get("*", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`INDU RO Invoice Service running on http://localhost:${PORT}`);
+  console.log(`Indu Enterprises Service running on http://localhost:${PORT}`);
 });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#4FC3F7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>INDU RO SERVICE — Invoice</title>
+  <title>Indu Enterprises — Invoice</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
@@ -15,9 +15,9 @@
   <div class="app" id="app">
     <header class="toolbar no-print">
       <div class="toolbar-brand">
-        <img src="assets/logo.png" alt="INDU RO" class="toolbar-logo" />
+        <img src="assets/logo.png" alt="Indu Enterprises" class="toolbar-logo" />
         <div>
-          <strong>INDU RO SERVICE</strong>
+          <strong>Indu Enterprises</strong>
           <span id="toolbarSubtitle">Dashboard</span>
         </div>
       </div>
@@ -48,6 +48,13 @@
         <p class="dash-hero-meta" id="dashHeroMeta">0 invoices</p>
       </div>
 
+      <!-- Document type filter tabs -->
+      <div class="doc-filter-tabs" role="tablist" aria-label="Document type filter">
+        <button type="button" class="doc-filter-tab active" data-type-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="doc-filter-tab" data-type-filter="invoice" role="tab" aria-selected="false">Invoices</button>
+        <button type="button" class="doc-filter-tab" data-type-filter="quotation" role="tab" aria-selected="false">Quotations</button>
+      </div>
+
       <div class="period-tabs" role="tablist" aria-label="Invoice period">
         <button type="button" class="period-tab active" data-period="day" role="tab" aria-selected="true">Day</button>
         <button type="button" class="period-tab" data-period="week" role="tab" aria-selected="false">Week</button>
@@ -66,7 +73,11 @@
         </div>
         <div class="stat-card">
           <span class="stat-label">Profit</span>
-          <strong class="stat-value" id="dashProfit" style="color:var(--green)">₹ 0</strong>
+          <strong class="stat-value" id="dashProfit" style="color:var(--warr)">₹ 0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Quotations</span>
+          <strong class="stat-value" id="dashQuotationsCount" style="color:#7b1fa2">0</strong>
         </div>
       </div>
 
@@ -80,7 +91,18 @@
     <section class="view hidden" id="viewCreate" data-view="create">
       <main class="layout">
         <section class="panel editor no-print" aria-label="Invoice editor">
-          <h2 class="panel-title">Invoice details</h2>
+          <div class="doc-type-toggle-wrap">
+            <span class="doc-type-label">Document type:</span>
+            <div class="doc-type-toggle" role="radiogroup" aria-label="Document type">
+              <button type="button" class="doc-toggle-btn active" data-type="invoice" role="radio" aria-checked="true">Invoice</button>
+              <button type="button" class="doc-toggle-btn" data-type="quotation" role="radio" aria-checked="false">Quotation</button>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+            <h2 class="panel-title" id="editorTitle" style="margin:0">Invoice details</h2>
+            <button type="button" class="btn btn-sm btn-outline" id="btnConvertToInvoice" style="display:none;background:#f3e8fd;color:#7b1fa2;border:1px solid #d1c4e9;padding:0.35rem 0.65rem;font-weight:600;border-radius:6px">🔄 Convert to Invoice</button>
+          </div>
 
           <div class="field-row">
             <label class="field">
@@ -95,16 +117,16 @@
 
           <div class="field-row">
             <label class="field">
-              <span>Ref No</span>
+              <span id="refNoLabel">Invoice No</span>
               <input type="text" id="refNo" readonly />
             </label>
             <label class="field">
-              <span>Date of issue</span>
+              <span id="issueDateLabel">Date of issue</span>
               <input type="date" id="issueDate" />
             </label>
           </div>
 
-          <div class="field-row">
+          <div class="field-row" id="invoiceSpecificFields">
             <label class="field">
               <span>Payment mode</span>
               <input type="text" id="paymentMode" placeholder="Paid – UPI / Cash" value="Paid – UPI / Cash" />
@@ -113,6 +135,17 @@
               <span>Profit (₹) <small style="color:var(--mute);font-weight:normal">(Internal tracking)</small></span>
               <input type="number" id="profit" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 1500" />
             </label>
+          </div>
+
+          <div class="field-row" id="quotationSpecificFields" style="display:none">
+            <label class="field">
+              <span>Valid for (days)</span>
+              <input type="number" id="validDays" min="1" max="365" step="1" value="15" placeholder="15" />
+            </label>
+            <div class="field">
+              <span>Valid until</span>
+              <div class="valid-until-display" id="validUntilDisplay" style="padding:0.7rem 0.85rem;font-weight:600;color:var(--blue);background:var(--white);border:1px solid var(--line);border-radius:10px">—</div>
+            </div>
           </div>
 
           <div class="items-header">
@@ -129,17 +162,17 @@
 
           <div class="billing-summary-box">
             <div class="summary-item">
-              <span class="summary-label">Bill Amount</span>
+              <span class="summary-label" id="editorBillLabel">Bill Amount</span>
               <strong class="summary-val" id="editorBillTotal">₹ 0.00</strong>
             </div>
-            <div class="summary-item profit-item">
+            <div class="summary-item profit-item" id="editorProfitWrap">
               <span class="summary-label">Profit (Tracking)</span>
               <strong class="summary-val" id="editorProfitTotal" style="color:var(--warr)">₹ 0.00</strong>
             </div>
           </div>
 
           <div class="editor-actions">
-            <button type="button" class="btn btn-primary btn-block" id="btnSave">Save invoice</button>
+            <button type="button" class="btn btn-primary btn-block" id="btnSave">Save document</button>
             <div class="wa-action-wrap">
               <button type="button" class="btn btn-whatsapp" id="btnWhatsApp">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2zm.01 1.67c2.2 0 4.26.86 5.82 2.41a8.17 8.17 0 012.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08 0 1.22.89 2.41 1.02 2.58.13.17 1.76 2.68 4.26 3.76.6.26 1.06.41 1.42.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.07-.12-.23-.19-.48-.31z"/></svg>
@@ -157,13 +190,13 @@
           <div class="sheet invoice" id="invoice">
             <header>
               <div>
-                <div class="tag">TAX INVOICE</div>
-                <h1 id="previewCompanyName">INDU RO SERVICE</h1>
+                <div class="tag" id="previewDocTag">TAX INVOICE</div>
+                <h1 id="previewCompanyName">Indu Enterprises</h1>
                 <div class="mute">RO Water Purifier Sales &amp; Service</div>
                 <div style="color:var(--brand);font-weight:600">7904015662 | 6382182592</div>
               </div>
               <div class="right">
-                <img src="assets/logo.png" alt="INDU RO" class="inv-logo" />
+                <img src="assets/logo.png" alt="Indu Enterprises" class="inv-logo" />
               </div>
             </header>
 
@@ -174,9 +207,9 @@
                 <span style="color:var(--brand);font-weight:600" id="previewCustomerPhone">—</span>
               </div>
               <div class="right">
-                <div class="tag">INVOICE NO</div><b id="previewRefNo">38044</b>
-                <div class="tag" style="margin-top:6px">DATE OF ISSUE</div><b id="previewDate">14/11/2026</b>
-                <div class="tag" style="margin-top:6px">PAYMENT</div><span id="previewPayment">Paid – UPI / Cash</span>
+                <div class="tag" id="previewRefTag">INVOICE NO</div><b id="previewRefNo">38044</b>
+                <div class="tag" style="margin-top:6px" id="previewDateTag">DATE OF ISSUE</div><b id="previewDate">14/11/2026</b>
+                <div class="tag" style="margin-top:6px" id="previewMetaThirdTag">PAYMENT</div><span id="previewPayment">Paid – UPI / Cash</span>
               </div>
             </section>
 
@@ -205,7 +238,7 @@
                     <td class="n"></td>
                   </tr>
                   <tr class="grand">
-                    <td colspan="5" class="n">Grand total</td>
+                    <td colspan="5" class="n" id="previewGrandLabel">Grand total</td>
                     <td class="n" id="previewGrandTotal">₹ 0.00</td>
                   </tr>
                 </tfoot>
@@ -215,6 +248,7 @@
             <p class="words" id="previewWords">Amount in words: Zero Rupees Only</p>
 
             <p class="inv-notes" id="previewNotes" hidden></p>
+            <p class="terms-line" id="previewTerms" style="font-size:0.75rem;color:var(--mute);margin:0.5rem 0 0.25rem;display:none">Note: This is an estimate quotation and not a tax invoice.</p>
 
             <p class="thanks">Thanks for doing business with us!</p>
           </div>
@@ -226,7 +260,7 @@
                 Share on WhatsApp
               </button>
             </div>
-            <button type="button" class="btn btn-primary btn-block" id="btnPrintMobile">Print invoice</button>
+            <button type="button" class="btn btn-primary btn-block" id="btnPrintMobile">Print document</button>
             <button type="button" class="btn btn-secondary btn-block" id="btnDownloadMobile">Download PDF</button>
           </div>
         </section>

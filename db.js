@@ -437,11 +437,13 @@ class InvoiceDatabase {
   toDbRow(inv, includeProfit = true) {
     const row = {
       id: inv.id || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+      type: inv.type || "invoice",
       ref_no: String(inv.refNo || "").trim(),
       customer_name: String(inv.customerName || "").trim(),
       customer_phone: String(inv.customerPhone || "").trim(),
       issue_date: inv.issueDate || new Date().toISOString().slice(0, 10),
       payment_mode: inv.paymentMode || "Paid – UPI / Cash",
+      valid_days: inv.validDays !== undefined ? inv.validDays : 15,
       notes: inv.notes || "",
       items: Array.isArray(inv.items) ? inv.items : [],
       updated_at: inv.updatedAt || new Date().toISOString(),
@@ -456,12 +458,14 @@ class InvoiceDatabase {
   fromDbRow(row) {
     return {
       id: row.id,
+      type: row.type || "invoice",
       refNo: row.ref_no || row.refNo || "",
       customerName: row.customer_name || row.customerName || "",
       customerPhone: row.customer_phone || row.customerPhone || "",
       issueDate: row.issue_date || row.issueDate || new Date().toISOString().slice(0, 10),
       paymentMode: row.payment_mode || row.paymentMode || "Paid – UPI / Cash",
       profit: row.profit !== undefined && row.profit !== null ? parseFloat(row.profit) : 0,
+      validDays: row.valid_days !== undefined ? row.valid_days : 15,
       notes: row.notes || "",
       items: Array.isArray(row.items) ? row.items : [],
       updatedAt: row.updated_at || row.created_at || new Date().toISOString(),
