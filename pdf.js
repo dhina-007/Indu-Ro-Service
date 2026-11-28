@@ -1,7 +1,5 @@
 /**
- * Indu Enterprise — Vector A4 PDF Generator
- * Pixel-perfect, high-precision layout on standard A4 (595.28 x 841.89 pt)
- * Supports both TAX INVOICE and QUOTATION with Discount, Advance & Signatures
+ * Download PDF = exact same Tax Invoice UI as Print.
  */
 
 function pdfEscape(text) {
@@ -60,7 +58,7 @@ function rgb(r, g, b) {
 }
 
 function applyLogoDataUrls() {
-  const data = typeof window !== "undefined" ? window.INDU_LOGO_DATA : null;
+  const data = window.INDU_LOGO_DATA;
   if (!data || !data.dataUrl) return;
   document.querySelectorAll(".inv-logo, .toolbar-logo").forEach((img) => {
     img.setAttribute("src", data.dataUrl);
@@ -68,32 +66,204 @@ function applyLogoDataUrls() {
   });
 }
 
+function waitForImages(root) {
+  const imgs = [...root.querySelectorAll("img")];
+  return Promise.all(
+    imgs.map(
+      (img) =>
+        new Promise((resolve) => {
+          if (img.complete && img.naturalWidth) return resolve();
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          setTimeout(resolve, 1500);
+        })
+    )
+  );
+}
+
 function printInvoice() {
-  if (typeof updatePreview === "function") updatePreview();
+  updatePreview();
   applyLogoDataUrls();
   window.print();
 }
 
 async function downloadPdf() {
-  if (typeof updatePreview === "function") updatePreview();
+  updatePreview();
   applyLogoDataUrls();
 
-  const state = typeof getFormState === "function" ? getFormState() : {};
-  const totals = typeof calcTotals === "function" ? calcTotals(state) : { subtotal: 0, discount: 0, grandTotal: 0, advance: 0, balanceDue: 0, qtyTotal: 0 };
-  const isQuotation = state.type === "quotation";
-  const docTypeLabel = isQuotation ? "Quotation" : "Invoice";
-  const filename = `Indu-Enterprise-${docTypeLabel}-${state.refNo || "doc"}.pdf`;
+  const state = getFormState();
+  const totals = typeof calcTotals === "function" ? calcTotals(state) : { qtyTotal: 0, total: 0 };
+  const filename = `INDU-RO-Invoice-${state.refNo || "draft"}.pdf`;
 
-  if (typeof showToast === "function") showToast("Preparing PDF…");
+  showToast("Preparing PDF…");
 
+  // Primary: Pure vector A4 PDF — pixel-perfect on iPhone, Android, and Desktop
   try {
     const blob = buildInvoicePdfBlob(state, totals);
     triggerBlobDownload(blob, filename);
-    if (typeof showToast === "function") showToast("PDF downloaded successfully");
+    showToast("PDF downloaded");
   } catch (err) {
-    console.error("Vector PDF failed:", err);
-    if (typeof showToast === "function") showToast("PDF failed — use Print instead");
+    console.warn("Vector PDF failed, trying HTML capture:", err);
+    try {
+      const blob = await captureInvoiceAsPdfBlob();
+      triggerBlobDownload(blob, filename);
+      showToast("PDF downloaded");
+    } catch (err2) {
+      console.error(err2);
+      showToast("PDF failed — use Print instead");
+    }
   }
+}
+
+/**
+ * Capture the live #invoice (same UI as print preview).
+ */
+async function captureInvoiceAsPdfBlob() {
+  const el = document.getElementById("invoice");
+  if (!el) throw new Error("Invoice missing");
+
+  const viewCreateEl = document.getElementById("viewCreate");
+  const wasHidden = viewCreateEl ? viewCreateEl.classList.contains("hidden") : false;
+  const prevView = typeof currentView !== "undefined" ? currentView : "dashboard";
+  if (wasHidden && typeof showView === "function") showView("create");
+
+  const prevMax = el.style.maxWidth;
+  const prevWidth = el.style.width;
+  const prevMargin = el.style.margin;
+  const prevBorder = el.style.border;
+  const prevShadow = el.style.boxShadow;
+  const prevRadius = el.style.borderRadius;
+
+  // Match print layout width on A4
+  el.style.maxWidth = "780px";
+  el.style.width = "780px";
+  el.style.margin = "0 auto";
+  el.style.border = "none";
+  el.style.boxShadow = "none";
+  el.style.borderRadius = "0";
+
+  applyLogoDataUrls();
+  await waitForImages(el);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  try {
+    const h2c = window.html2canvas;
+    if (typeof h2c !== "function") {
+      throw new Error("html2canvas not available — check internet for CDN");
+    }
+
+    const canvas = await h2c(el, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: "#ffffff",
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: el.scrollWidth,
+      windowHeight: el.scrollHeight,
+      onclone: (doc) => {
+        const data = window.INDU_LOGO_DATA;
+        const cloneInv = doc.getElementById("invoice");
+        if (cloneInv) {
+          cloneInv.style.maxWidth = "780px";
+          cloneInv.style.width = "780px";
+          cloneInv.style.border = "none";
+          cloneInv.style.borderTop = "6px solid #0b7fc4";
+          cloneInv.style.boxShadow = "none";
+          cloneInv.style.borderRadius = "0";
+          cloneInv.style.margin = "0";
+          cloneInv.style.padding = "24px 30px";
+        }
+        if (data && data.dataUrl) {
+          doc.querySelectorAll(".inv-logo").forEach((img) => {
+            img.src = data.dataUrl;
+          });
+        }
+      },
+    });
+
+    if (!canvas || !canvas.width) throw new Error("Empty canvas");
+    return canvasToA4PdfBlob(canvas);
+  } finally {
+    el.style.maxWidth = prevMax;
+    el.style.width = prevWidth;
+    el.style.margin = prevMargin;
+    el.style.border = prevBorder;
+    el.style.boxShadow = prevShadow;
+    el.style.borderRadius = prevRadius;
+    if (wasHidden) showView(prevView || "dashboard");
+  }
+}
+
+function canvasToA4PdfBlob(canvas) {
+  const pageW = 595.28;
+  const pageH = 841.89;
+  const margin = 24;
+  const maxW = pageW - margin * 2;
+  const maxH = pageH - margin * 2;
+
+  let imgW = maxW;
+  let imgH = (canvas.height * imgW) / canvas.width;
+  if (imgH > maxH) {
+    imgH = maxH;
+    imgW = (canvas.width * imgH) / canvas.height;
+  }
+
+  const x = (pageW - imgW) / 2;
+  const y = pageH - margin - imgH;
+  const jpegBytes = dataUrlToUint8Array(canvas.toDataURL("image/jpeg", 0.95));
+
+  const stream = [
+    "1 1 1 rg 0 0 595.28 841.89 re f",
+    `q ${imgW.toFixed(2)} 0 0 ${imgH.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im1 Do Q`,
+  ].join("\n");
+
+  return assembleImagePdf(stream, jpegBytes, canvas.width, canvas.height, pageW, pageH);
+}
+
+function assembleImagePdf(stream, jpegBytes, imgW, imgH, pageW, pageH) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const offsets = [0];
+
+  function push(data) {
+    chunks.push(typeof data === "string" ? enc.encode(data) : data);
+  }
+  function off() {
+    return chunks.reduce((n, c) => n + c.length, 0);
+  }
+  function obj(text) {
+    offsets.push(off());
+    push(text);
+  }
+
+  const streamBytes = enc.encode(stream);
+  push("%PDF-1.4\n");
+  obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  obj(
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> >>\nendobj\n`
+  );
+  offsets.push(off());
+  push(`4 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`);
+  push(streamBytes);
+  push("\nendstream\nendobj\n");
+  offsets.push(off());
+  push(
+    `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+  );
+  push(jpegBytes);
+  push("\nendstream\nendobj\n");
+
+  const xrefPos = off();
+  let xref = `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    xref += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  }
+  push(xref);
+  push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+  return new Blob(chunks, { type: "application/pdf" });
 }
 
 const HELVETICA_CHAR_WIDTHS = {
@@ -139,8 +309,8 @@ function isValidSerialNo(val) {
 }
 
 /**
- * Exact Tax Invoice / Quotation vector layout on standard A4 (595.28 x 841.89 pt).
- * Immune to mobile screen width constraints, ensuring pixel-perfect alignment.
+ * Exact Tax Invoice vector layout matching print preview on standard A4 (595 x 842 pt).
+ * Immune to mobile screen width constraints, ensuring pixel-perfect alignment on iPhone.
  */
 function buildInvoicePdfBlob(state, totals) {
   const pageW = 595.28;
@@ -149,7 +319,6 @@ function buildInvoicePdfBlob(state, totals) {
   const L = m;
   const R = pageW - m;
   const W = R - L;
-  const isQuotation = state.type === "quotation";
   const filled = (state.items || []).filter((it) => it.name || it.qty || it.price);
   const ops = [];
 
@@ -158,7 +327,7 @@ function buildInvoicePdfBlob(state, totals) {
   let logoPixelH = 0;
   let drawLogoW = 0;
   let drawLogoH = 0;
-  const logoData = typeof window !== "undefined" ? window.INDU_LOGO_DATA : null;
+  const logoData = window.INDU_LOGO_DATA;
 
   if (logoData && logoData.dataUrl && String(logoData.mime || "").includes("jpeg")) {
     try {
@@ -166,7 +335,7 @@ function buildInvoicePdfBlob(state, totals) {
       const size = readJpegSize(logoBytes);
       logoPixelW = size.width;
       logoPixelH = size.height;
-      const max = 68;
+      const max = 70;
       const scale = Math.min(max / size.width, max / size.height);
       drawLogoW = Math.round(size.width * scale);
       drawLogoH = Math.round(size.height * scale);
@@ -175,122 +344,106 @@ function buildInvoicePdfBlob(state, totals) {
     }
   }
 
-  // 1. Top gradient accent bars (#0a4f86 & #0b6fb8)
-  ops.push(`${rgb(10, 79, 134)} rg`);
-  ops.push(`0 ${pageH - 6} ${pageW * 0.55} 6 re f`);
-  ops.push(`${rgb(11, 111, 184)} rg`);
-  ops.push(`${pageW * 0.55} ${pageH - 6} ${pageW * 0.45} 6 re f`);
+  // Top accent bar (#0b7fc4)
+  ops.push(`${rgb(11, 127, 196)} rg`);
+  ops.push(`0 ${pageH - 6} ${pageW} 6 re f`);
 
-  // 2. Left Header Text
-  let y = pageH - 32;
+  // Left Header Text
+  let y = pageH - 34;
 
-  // Document Badge (TAX INVOICE or QUOTATION)
-  const docBadgeText = isQuotation ? "QUOTATION" : "TAX INVOICE";
   ops.push("BT");
-  ops.push(`/F2 8.5 Tf ${isQuotation ? rgb(123, 31, 162) : rgb(10, 79, 134)} rg`);
-  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape(docBadgeText)}) Tj`);
+  ops.push(`/F2 8 Tf ${rgb(11, 127, 196)} rg`);
+  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("TAX INVOICE")}) Tj`);
   ops.push("ET");
 
-  // Company Name: Indu Enterprise
   y -= 18;
   ops.push("BT");
-  ops.push(`/F2 16.5 Tf ${rgb(10, 79, 134)} rg`);
-  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("Indu Enterprise")}) Tj`);
+  ops.push(`/F2 16 Tf ${rgb(29, 42, 53)} rg`);
+  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("INDU RO SERVICE")}) Tj`);
   ops.push("ET");
 
-  // Tagline
   y -= 14;
   ops.push("BT");
-  ops.push(`/F1 9 Tf ${rgb(80, 95, 110)} rg`);
+  ops.push(`/F1 9 Tf ${rgb(107, 122, 136)} rg`);
   ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("RO Water Purifier Sales & Service")}) Tj`);
   ops.push("ET");
 
-  // Phone numbers
   y -= 14;
   ops.push("BT");
-  ops.push(`/F2 9.5 Tf ${rgb(11, 111, 184)} rg`);
-  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("Ph: 7904015662 | 6382182592")}) Tj`);
+  ops.push(`/F2 9.5 Tf ${rgb(11, 127, 196)} rg`);
+  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("7904015662 | 6382182592")}) Tj`);
   ops.push("ET");
 
-  // Logo on Top-Right Corner
+  // Logo Right Alignment:
+  // Positioned in top-right corner, level with TAX INVOICE header
   if (logoBytes) {
     const lx = R - drawLogoW;
-    const logoTop = pageH - 28;
+    const logoTop = pageH - 32;
     const ly = logoTop - drawLogoH;
     ops.push(`q ${drawLogoW} 0 0 ${drawLogoH} ${lx.toFixed(2)} ${ly.toFixed(2)} cm /Im1 Do Q`);
   }
 
-  // 3. Meta Section Box
-  const metaBoxH = 84;
-  const boxTop = 718;
+  // Meta Section Box (placed cleanly 22pt below the logo with zero overlap)
+  const metaBoxH = 82;
+  const boxTop = 716;
   const boxBottom = boxTop - metaBoxH;
 
-  // Background & Border
-  ops.push(`${rgb(246, 250, 254)} rg`);
+  ops.push(`${rgb(247, 250, 252)} rg`);
   ops.push(`${L} ${boxBottom} ${W} ${metaBoxH} re f`);
-  ops.push(`${rgb(205, 222, 235)} RG 0.8 w`);
+  ops.push(`${rgb(219, 230, 238)} RG 0.8 w`);
   ops.push(`${L} ${boxBottom} ${W} ${metaBoxH} re S`);
 
   const metaL = L + 14;
-  const metaR = R - 150;
+  const metaR = R - 135;
   let my = boxTop - 15;
 
-  // Row 1: BILL TO & DOC NO
+  // BILL TO & INVOICE NO
   ops.push("BT");
-  ops.push(`/F2 7.5 Tf ${rgb(10, 79, 134)} rg`);
+  ops.push(`/F2 7.5 Tf ${rgb(11, 127, 196)} rg`);
   ops.push(`1 0 0 1 ${metaL} ${my} Tm (${pdfEscape("BILL TO")}) Tj`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(isQuotation ? "QUOTATION NO" : "INVOICE NO")}) Tj`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("INVOICE NO")}) Tj`);
   ops.push("ET");
 
   // Customer Name & Ref No
   my -= 13;
   ops.push("BT");
-  ops.push(`/F2 11 Tf ${rgb(20, 32, 45)} rg`);
+  ops.push(`/F2 11 Tf ${rgb(29, 42, 53)} rg`);
   ops.push(`1 0 0 1 ${metaL} ${my} Tm (${pdfEscape(state.customerName || "-")}) Tj`);
   ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(String(state.refNo || "-"))}) Tj`);
   ops.push("ET");
 
-  // Row 2: Customer Phone & Date Label
+  // Phone & DATE OF ISSUE
   my -= 13;
   ops.push("BT");
-  ops.push(`/F2 9.5 Tf ${rgb(11, 111, 184)} rg`);
+  ops.push(`/F2 9.5 Tf ${rgb(11, 127, 196)} rg`);
   ops.push(`1 0 0 1 ${metaL} ${my} Tm (${pdfEscape(state.customerPhone || "-")}) Tj`);
-  ops.push(`/F2 7.5 Tf ${rgb(10, 79, 134)} rg`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(isQuotation ? "DATE OF ESTIMATE" : "DATE OF ISSUE")}) Tj`);
+  ops.push(`/F2 7.5 Tf ${rgb(11, 127, 196)} rg`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("DATE OF ISSUE")}) Tj`);
   ops.push("ET");
 
-  // Date Value
-  my -= 12;
-  const dateStr = typeof formatDateDisplay === "function" ? formatDateDisplay(state.issueDate) : (state.issueDate || "-");
-  ops.push("BT");
-  ops.push(`/F2 9.5 Tf ${rgb(20, 32, 45)} rg`);
-  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(dateStr)}) Tj`);
-  ops.push("ET");
-
-  // Row 3: Payment status (for invoice) or Validity (for quotation)
+  // Date value
   my -= 12;
   ops.push("BT");
-  ops.push(`/F2 7.5 Tf ${rgb(10, 79, 134)} rg`);
-  if (isQuotation) {
-    ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("VALID UNTIL")}) Tj`);
-  } else {
-    ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("PAYMENT STATUS")}) Tj`);
-  }
+  ops.push(`/F2 9.5 Tf ${rgb(29, 42, 53)} rg`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(formatDateDisplay(state.issueDate))}) Tj`);
   ops.push("ET");
 
+  // PAYMENT label
+  my -= 12;
+  ops.push("BT");
+  ops.push(`/F2 7.5 Tf ${rgb(11, 127, 196)} rg`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape("PAYMENT")}) Tj`);
+  ops.push("ET");
+
+  // Payment mode value
   my -= 10;
   ops.push("BT");
-  ops.push(`/F1 8.5 Tf ${rgb(20, 32, 45)} rg`);
-  if (isQuotation) {
-    const validUntilStr = state.validUntil || (typeof calcQuotationValidity === "function" ? calcQuotationValidity(state.issueDate, state.validDays || 15) : `${state.validDays || 15} Days`);
-    ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(`${validUntilStr} (${state.validDays || 15} days)`)}) Tj`);
-  } else {
-    ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(state.paymentMode || "Paid - UPI / Cash")}) Tj`);
-  }
+  ops.push(`/F1 8.5 Tf ${rgb(29, 42, 53)} rg`);
+  ops.push(`1 0 0 1 ${metaR} ${my} Tm (${pdfEscape(state.paymentMode || "Paid - UPI / Cash")}) Tj`);
   ops.push("ET");
 
-  // 4. Products Table Setup
-  y = boxBottom - 16;
+  // Table setup
+  y = boxBottom - 18;
   const colSr = L + 8;
   const colName = L + 28;
   const colWarr = L + 195;
@@ -301,23 +454,23 @@ function buildInvoicePdfBlob(state, totals) {
   const rightText = (xRight, ty, text, size, bold, colorRgb) => {
     const w = getPdfTextWidth(text, size);
     ops.push("BT");
-    ops.push(`${bold ? "/F2" : "/F1"} ${size} Tf ${colorRgb || rgb(20, 32, 45)} rg`);
+    ops.push(`${bold ? "/F2" : "/F1"} ${size} Tf ${colorRgb || rgb(29, 42, 53)} rg`);
     ops.push(`1 0 0 1 ${(xRight - w).toFixed(1)} ${ty} Tm (${pdfEscape(text)}) Tj`);
     ops.push("ET");
   };
 
   // Table Header Bar
-  ops.push(`${rgb(232, 243, 251)} rg`);
+  ops.push(`${rgb(234, 245, 252)} rg`);
   ops.push(`${L} ${y - 6} ${W} 20 re f`);
   ops.push("BT /F2 8 Tf");
-  ops.push(`${rgb(55, 75, 95)} rg`);
+  ops.push(`${rgb(68, 88, 106)} rg`);
   ops.push(`1 0 0 1 ${colSr} ${y} Tm (#) Tj`);
-  ops.push(`1 0 0 1 ${colName} ${y} Tm (Item Description) Tj`);
+  ops.push(`1 0 0 1 ${colName} ${y} Tm (Item) Tj`);
   ops.push(`1 0 0 1 ${colWarr} ${y} Tm (Warranty) Tj`);
   ops.push("ET");
-  rightText(colQty, y, "Qty", 8, true, rgb(55, 75, 95));
-  rightText(colPrice, y, "Price (Rs)", 8, true, rgb(55, 75, 95));
-  rightText(colAmt, y, "Amount (Rs)", 8, true, rgb(55, 75, 95));
+  rightText(colQty, y, "Qty", 8, true, rgb(68, 88, 106));
+  rightText(colPrice, y, "Price (Rs)", 8, true, rgb(68, 88, 106));
+  rightText(colAmt, y, "Amount (Rs)", 8, true, rgb(68, 88, 106));
 
   y -= 22;
 
@@ -329,15 +482,13 @@ function buildInvoicePdfBlob(state, totals) {
     y -= 18;
   } else {
     filled.forEach((it, i) => {
-      if (y < 170) return;
-      const q = typeof parseNum === "function" ? parseNum(it.qty) : (parseFloat(it.qty) || 0);
-      const p = typeof parseNum === "function" ? parseNum(it.price) : (parseFloat(it.price) || 0);
-      const rowAmt = typeof roundPaise === "function" ? roundPaise(q * p) : (q * p);
-      const name = String(it.name || "-").substring(0, 34);
+      if (y < 120) return;
+      const amount = parseNum(it.qty) * parseNum(it.price);
+      const name = String(it.name || "-").substring(0, 32);
       const warr = String(it.warranty || "-").substring(0, 16);
 
       ops.push("BT /F1 9.5 Tf");
-      ops.push(`${rgb(20, 32, 45)} rg`);
+      ops.push(`${rgb(29, 42, 53)} rg`);
       ops.push(`1 0 0 1 ${colSr} ${y} Tm (${pdfEscape(String(i + 1))}) Tj`);
       ops.push(`1 0 0 1 ${colName} ${y} Tm (${pdfEscape(name)}) Tj`);
       ops.push("ET");
@@ -347,9 +498,9 @@ function buildInvoicePdfBlob(state, totals) {
       ops.push(`1 0 0 1 ${colWarr} ${y} Tm (${pdfEscape(warr)}) Tj`);
       ops.push("ET");
 
-      rightText(colQty, y, typeof formatQty === "function" ? formatQty(q) : String(q), 9.5, false);
-      rightText(colPrice, y, typeof formatMoney === "function" ? formatMoney(p) : String(p), 9.5, false);
-      rightText(colAmt, y, typeof formatMoney === "function" ? formatMoney(rowAmt) : String(rowAmt), 9.5, false);
+      rightText(colQty, y, formatQty(it.qty), 9.5, false);
+      rightText(colPrice, y, formatMoney(it.price), 9.5, false);
+      rightText(colAmt, y, formatMoney(amount), 9.5, false);
 
       // Sublines (Serial no / Valid till)
       const showSerial = isValidSerialNo(it.serialNo);
@@ -369,132 +520,59 @@ function buildInvoicePdfBlob(state, totals) {
         ops.push("ET");
       }
 
-      ops.push(`${rgb(222, 233, 242)} RG 0.5 w`);
+      ops.push(`${rgb(219, 230, 238)} RG 0.5 w`);
       ops.push(`${L} ${y - 4} m ${R} ${y - 4} l S`);
 
-      y -= 16;
+      y -= 17;
     });
   }
 
-  // 5. Totals Section
-  const subtotalVal = totals.subtotal !== undefined ? totals.subtotal : (totals.total || 0);
-  const discountVal = totals.discount || 0;
-  const grandTotalVal = totals.grandTotal !== undefined ? totals.grandTotal : (totals.total || 0);
-  const advanceVal = totals.advance || 0;
-  const balanceVal = totals.balanceDue !== undefined ? totals.balanceDue : Math.max(0, grandTotalVal - advanceVal);
-
-  // Subtotal row
-  ops.push(`${rgb(246, 250, 254)} rg`);
-  ops.push(`${L} ${y - 5} ${W} 17 re f`);
-  ops.push("BT /F2 8.5 Tf");
-  ops.push(`${rgb(60, 75, 90)} rg`);
-  ops.push(`1 0 0 1 ${colName} ${y} Tm (Subtotal) Tj`);
+  // Total row
+  ops.push(`${rgb(234, 245, 252)} rg`);
+  ops.push(`${L} ${y - 6} ${W} 18 re f`);
+  ops.push("BT /F2 9.5 Tf");
+  ops.push(`${rgb(29, 42, 53)} rg`);
+  ops.push(`1 0 0 1 ${colName} ${y} Tm (Total) Tj`);
   ops.push("ET");
-  rightText(colQty, y, typeof formatQty === "function" ? formatQty(totals.qtyTotal) : String(totals.qtyTotal || 0), 8.5, true);
-  rightText(colAmt, y, "Rs " + (typeof formatMoney === "function" ? formatMoney(subtotalVal) : String(subtotalVal)), 8.5, true);
+  rightText(colQty, y, formatQty(totals.qtyTotal), 9.5, true);
 
-  // Discount row (if discount > 0)
-  if (discountVal > 0) {
-    y -= 15;
-    ops.push(`${rgb(255, 245, 245)} rg`);
-    ops.push(`${L} ${y - 4} ${W} 15 re f`);
-    ops.push("BT /F2 8 Tf");
-    ops.push(`${rgb(198, 40, 40)} rg`);
-    ops.push(`1 0 0 1 ${colPrice - 40} ${y} Tm (Discount) Tj`);
-    ops.push("ET");
-    rightText(colAmt, y, "-Rs " + (typeof formatMoney === "function" ? formatMoney(discountVal) : String(discountVal)), 8.5, true, rgb(198, 40, 40));
-  }
-
-  // Grand Total / Estimate Total row
+  // Grand Total row
   y -= 18;
-  ops.push(`${rgb(232, 243, 251)} rg`);
-  ops.push(`${L} ${y - 5} ${W} 20 re f`);
-  ops.push(`${rgb(10, 79, 134)} RG 0.8 w`);
-  ops.push(`${L} ${y - 5} ${W} 20 re S`);
+  ops.push(`${rgb(234, 245, 252)} rg`);
+  ops.push(`${L} ${y - 6} ${W} 22 re f`);
+  rightText(colPrice - 10, y, "Grand total", 11, true, rgb(29, 42, 53));
+  rightText(colAmt, y, "Rs " + formatMoney(totals.total), 11, true, rgb(29, 42, 53));
 
-  const grandLabel = isQuotation ? "Estimate total" : "Grand total";
-  rightText(colPrice - 10, y, grandLabel, 10.5, true, rgb(10, 79, 134));
-  rightText(colAmt, y, "Rs " + (typeof formatMoney === "function" ? formatMoney(grandTotalVal) : String(grandTotalVal)), 11, true, rgb(10, 79, 134));
-
-  // Advance Paid & Balance Due (for invoices when advance > 0 or payment status is Advance paid / Pending)
-  if (!isQuotation && (advanceVal > 0 || String(state.paymentMode || "").includes("Advance") || String(state.paymentMode || "").includes("Pending"))) {
-    y -= 16;
-    ops.push("BT /F2 8 Tf");
-    ops.push(`${rgb(70, 85, 100)} rg`);
-    ops.push(`1 0 0 1 ${colPrice - 40} ${y} Tm (Advance paid:) Tj`);
-    ops.push("ET");
-    rightText(colAmt, y, "Rs " + (typeof formatMoney === "function" ? formatMoney(advanceVal) : "0.00"), 8, true);
-
-    y -= 13;
-    ops.push("BT /F2 8 Tf");
-    ops.push(`${balanceVal > 0 ? rgb(198, 40, 40) : rgb(10, 122, 70)} rg`);
-    ops.push(`1 0 0 1 ${colPrice - 40} ${y} Tm (Balance due:) Tj`);
-    ops.push("ET");
-    rightText(colAmt, y, "Rs " + (typeof formatMoney === "function" ? formatMoney(balanceVal) : "0.00"), 8.5, true, balanceVal > 0 ? rgb(198, 40, 40) : rgb(10, 122, 70));
-  }
-
-  // 6. Amount in words
-  y -= 18;
-  const wordsText = typeof numberToWordsIndian === "function" ? numberToWordsIndian(grandTotalVal) : "";
-  ops.push("BT /F1 8 Tf");
-  ops.push(`${rgb(80, 95, 110)} rg`);
+  // Amount in words
+  y -= 22;
+  const wordsText = typeof numberToWordsIndian === "function" ? numberToWordsIndian(totals.total) : "";
+  ops.push("BT /F1 8.5 Tf");
+  ops.push(`${rgb(107, 122, 136)} rg`);
   ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape("Amount in words: " + wordsText)}) Tj`);
   ops.push("ET");
 
-  // 7. Notes & Terms line
   if (state.notes) {
-    y -= 13;
-    ops.push("BT /F1 8 Tf");
-    ops.push(`${rgb(70, 85, 100)} rg`);
+    y -= 16;
+    ops.push("BT /F1 8.5 Tf");
+    ops.push(`${rgb(84, 110, 122)} rg`);
     ops.push(
-      `1 0 0 1 ${L} ${y} Tm (${pdfEscape("Notes: " + String(state.notes).substring(0, 95))}) Tj`
+      `1 0 0 1 ${L} ${y} Tm (${pdfEscape("Notes: " + String(state.notes).substring(0, 90))}) Tj`
     );
     ops.push("ET");
   }
 
-  y -= 13;
-  const termsText = isQuotation
-    ? "Note: This is an estimate quotation and not a tax invoice. Prices are valid until expiry date."
-    : "Terms: Warranty covers manufacturing defects only. Physical damage & electrical burnout not covered.";
-  ops.push("BT /F1 7.5 Tf");
-  ops.push(`${rgb(110, 125, 140)} rg`);
-  ops.push(`1 0 0 1 ${L} ${y} Tm (${pdfEscape(termsText)}) Tj`);
-  ops.push("ET");
-
-  // 8. Signatures Block (Customer & Indu Enterprise)
-  const sigY = 74;
-  ops.push(`${rgb(180, 195, 210)} RG 0.6 w`);
-  // Customer signature line (left)
-  ops.push(`${L + 10} ${sigY + 14} m ${L + 150} ${sigY + 14} l S`);
-  // Company signature line (right)
-  ops.push(`${R - 150} ${sigY + 14} m ${R - 10} ${sigY + 14} l S`);
-
-  ops.push("BT /F1 7.5 Tf");
-  ops.push(`${rgb(80, 95, 110)} rg`);
-  ops.push(`1 0 0 1 ${L + 25} ${sigY} Tm (${pdfEscape("Customer Signature")}) Tj`);
-  ops.push("ET");
-
-  ops.push("BT /F2 8 Tf");
-  ops.push(`${rgb(10, 79, 134)} rg`);
-  ops.push(`1 0 0 1 ${R - 145} ${sigY + 1} Tm (${pdfEscape("For Indu Enterprise")}) Tj`);
-  ops.push("ET");
-  ops.push("BT /F1 7 Tf");
-  ops.push(`${rgb(110, 125, 140)} rg`);
-  ops.push(`1 0 0 1 ${R - 142} ${sigY - 9} Tm (${pdfEscape("Authorized Signatory")}) Tj`);
-  ops.push("ET");
-
-  // 9. Footer
-  ops.push(`${rgb(215, 228, 238)} RG 0.6 w`);
+  // Footer
+  ops.push(`${rgb(219, 230, 238)} RG 0.6 w`);
   ops.push("[2.5 2] 0 d");
-  ops.push(`${L} 44 m ${R} 44 l S`);
+  ops.push(`${L} 56 m ${R} 56 l S`);
   ops.push("[] 0 d");
 
   const thanks = "Thanks for doing business with us!";
-  const tw = getPdfTextWidth(thanks, 9);
+  const tw = getPdfTextWidth(thanks, 9.5);
   const tx = ((pageW - tw) / 2).toFixed(1);
-  ops.push("BT /F2 9 Tf");
-  ops.push(`${rgb(10, 79, 134)} rg`);
-  ops.push(`1 0 0 1 ${tx} 28 Tm (${pdfEscape(thanks)}) Tj`);
+  ops.push("BT /F1 9.5 Tf");
+  ops.push(`${rgb(107, 122, 136)} rg`);
+  ops.push(`1 0 0 1 ${tx} 38 Tm (${pdfEscape(thanks)}) Tj`);
   ops.push("ET");
 
   return assembleDesignPdf(ops.join("\n"), logoBytes, logoPixelW, logoPixelH, pageW, pageH);
@@ -554,13 +632,4 @@ function assembleDesignPdf(stream, logoBytes, logoPixelW, logoPixelH, pageW, pag
   push(xref);
   push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
   return new Blob(chunks, { type: "application/pdf" });
-}
-
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    pdfEscape,
-    getPdfTextWidth,
-    isValidSerialNo,
-    buildInvoicePdfBlob,
-  };
 }

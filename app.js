@@ -1,11 +1,10 @@
 /**
- * Indu Enterprise — Invoices & Quotations Web Application
+ * INDU RO SERVICE — Invoice Generator + Dashboard
  * High-reliability, mobile-first, offline-ready
  */
 
 const STORAGE_KEY = "indu_ro_invoices";
 const DRAFT_KEY = "indu_ro_draft";
-const THEME_KEY = "indu_theme";
 
 const els = {
   customerName: typeof document !== "undefined" ? document.getElementById("customerName") : null,
@@ -14,62 +13,20 @@ const els = {
   issueDate: typeof document !== "undefined" ? document.getElementById("issueDate") : null,
   paymentMode: typeof document !== "undefined" ? document.getElementById("paymentMode") : null,
   profit: typeof document !== "undefined" ? document.getElementById("profit") : null,
-  discount: typeof document !== "undefined" ? document.getElementById("discount") : null,
-  advance: typeof document !== "undefined" ? document.getElementById("advance") : null,
-  validDays: typeof document !== "undefined" ? document.getElementById("validDays") : null,
-  validUntilDisplay: typeof document !== "undefined" ? document.getElementById("validUntilDisplay") : null,
   notes: typeof document !== "undefined" ? document.getElementById("notes") : null,
   itemsList: typeof document !== "undefined" ? document.getElementById("itemsList") : null,
-  editorTitle: typeof document !== "undefined" ? document.getElementById("editorTitle") : null,
-  refNoLabel: typeof document !== "undefined" ? document.getElementById("refNoLabel") : null,
-  issueDateLabel: typeof document !== "undefined" ? document.getElementById("issueDateLabel") : null,
-  invoiceSpecificFields: typeof document !== "undefined" ? document.getElementById("invoiceSpecificFields") : null,
-  quotationSpecificFields: typeof document !== "undefined" ? document.getElementById("quotationSpecificFields") : null,
-  fieldAdvanceWrap: typeof document !== "undefined" ? document.getElementById("fieldAdvanceWrap") : null,
-  btnConvertToInvoice: typeof document !== "undefined" ? document.getElementById("btnConvertToInvoice") : null,
-  editorSubtotal: typeof document !== "undefined" ? document.getElementById("editorSubtotal") : null,
-  editorDiscountItem: typeof document !== "undefined" ? document.getElementById("editorDiscountItem") : null,
-  editorDiscountTotal: typeof document !== "undefined" ? document.getElementById("editorDiscountTotal") : null,
-  editorGrandTotalLabel: typeof document !== "undefined" ? document.getElementById("editorGrandTotalLabel") : null,
-  editorGrandTotal: typeof document !== "undefined" ? document.getElementById("editorGrandTotal") : null,
-  editorAdvanceItem: typeof document !== "undefined" ? document.getElementById("editorAdvanceItem") : null,
-  editorAdvanceTotal: typeof document !== "undefined" ? document.getElementById("editorAdvanceTotal") : null,
-  editorBalanceItem: typeof document !== "undefined" ? document.getElementById("editorBalanceItem") : null,
-  editorBalanceTotal: typeof document !== "undefined" ? document.getElementById("editorBalanceTotal") : null,
-  editorProfitItem: typeof document !== "undefined" ? document.getElementById("editorProfitItem") : null,
-  editorProfitTotal: typeof document !== "undefined" ? document.getElementById("editorProfitTotal") : null,
-  btnSave: typeof document !== "undefined" ? document.getElementById("btnSave") : null,
-  btnThemeToggle: typeof document !== "undefined" ? document.getElementById("btnThemeToggle") : null,
-
-  // Live Sheet Preview Elements
-  previewDocTag: typeof document !== "undefined" ? document.getElementById("previewDocTag") : null,
-  previewCompanyName: typeof document !== "undefined" ? document.getElementById("previewCompanyName") : null,
   previewCustomerName: typeof document !== "undefined" ? document.getElementById("previewCustomerName") : null,
   previewCustomerPhone: typeof document !== "undefined" ? document.getElementById("previewCustomerPhone") : null,
-  previewRefTag: typeof document !== "undefined" ? document.getElementById("previewRefTag") : null,
   previewRefNo: typeof document !== "undefined" ? document.getElementById("previewRefNo") : null,
-  previewDateTag: typeof document !== "undefined" ? document.getElementById("previewDateTag") : null,
   previewDate: typeof document !== "undefined" ? document.getElementById("previewDate") : null,
-  previewMetaThirdTag: typeof document !== "undefined" ? document.getElementById("previewMetaThirdTag") : null,
   previewPayment: typeof document !== "undefined" ? document.getElementById("previewPayment") : null,
   previewItems: typeof document !== "undefined" ? document.getElementById("previewItems") : null,
   previewQtyTotal: typeof document !== "undefined" ? document.getElementById("previewQtyTotal") : null,
-  previewSubtotal: typeof document !== "undefined" ? document.getElementById("previewSubtotal") : null,
-  previewDiscountRow: typeof document !== "undefined" ? document.getElementById("previewDiscountRow") : null,
-  previewDiscount: typeof document !== "undefined" ? document.getElementById("previewDiscount") : null,
-  previewGrandLabel: typeof document !== "undefined" ? document.getElementById("previewGrandLabel") : null,
   previewGrandTotal: typeof document !== "undefined" ? document.getElementById("previewGrandTotal") : null,
-  previewAdvanceRow: typeof document !== "undefined" ? document.getElementById("previewAdvanceRow") : null,
-  previewAdvance: typeof document !== "undefined" ? document.getElementById("previewAdvance") : null,
-  previewBalanceRow: typeof document !== "undefined" ? document.getElementById("previewBalanceRow") : null,
-  previewBalance: typeof document !== "undefined" ? document.getElementById("previewBalance") : null,
   previewWords: typeof document !== "undefined" ? document.getElementById("previewWords") : null,
   previewNotes: typeof document !== "undefined" ? document.getElementById("previewNotes") : null,
-  previewTerms: typeof document !== "undefined" ? document.getElementById("previewTerms") : null,
   invoice: typeof document !== "undefined" ? document.getElementById("invoice") : null,
   toast: typeof document !== "undefined" ? document.getElementById("toast") : null,
-
-  // Dashboard Elements
   viewDashboard: typeof document !== "undefined" ? document.getElementById("viewDashboard") : null,
   viewCreate: typeof document !== "undefined" ? document.getElementById("viewCreate") : null,
   toolbarSubtitle: typeof document !== "undefined" ? document.getElementById("toolbarSubtitle") : null,
@@ -80,19 +37,19 @@ const els = {
   dashCount: typeof document !== "undefined" ? document.getElementById("dashCount") : null,
   dashRevenue: typeof document !== "undefined" ? document.getElementById("dashRevenue") : null,
   dashProfit: typeof document !== "undefined" ? document.getElementById("dashProfit") : null,
-  dashQuotationsCount: typeof document !== "undefined" ? document.getElementById("dashQuotationsCount") : null,
   dashPeriodLabel: typeof document !== "undefined" ? document.getElementById("dashPeriodLabel") : null,
   dashList: typeof document !== "undefined" ? document.getElementById("dashList") : null,
   dashEmpty: typeof document !== "undefined" ? document.getElementById("dashEmpty") : null,
+  editorBillTotal: typeof document !== "undefined" ? document.getElementById("editorBillTotal") : null,
+  editorProfitTotal: typeof document !== "undefined" ? document.getElementById("editorProfitTotal") : null,
+  btnSave: typeof document !== "undefined" ? document.getElementById("btnSave") : null,
 };
 
 let items = [];
 let currentId = null;
-let currentDocType = "invoice"; // "invoice" | "quotation"
 let toastTimer = null;
-let currentPeriod = "day"; // "day" | "week" | "month" | "year"
-let currentDashMode = "bill"; // "bill" | "profit"
-let currentDocFilter = "all"; // "all" | "invoice" | "quotation"
+let currentPeriod = "day";
+let currentDashMode = "bill";
 let currentView = "dashboard";
 let isSaving = false;
 
@@ -136,30 +93,17 @@ function formatQty(n) {
 
 function calcTotals(state) {
   let qtyTotal = 0;
-  let subtotalPaise = 0;
-
+  let totalPaise = 0;
   (state.items || []).forEach((it) => {
     const q = parseNum(it.qty);
     const p = parseNum(it.price);
     const rowPaise = Math.round(roundPaise(q * p) * 100);
     qtyTotal = roundPaise(qtyTotal + q);
-    subtotalPaise += rowPaise;
+    totalPaise += rowPaise;
   });
-
-  const subtotal = subtotalPaise / 100;
-  const discount = roundPaise(parseNum(state.discount));
-  const grandTotal = Math.max(0, roundPaise(subtotal - discount));
-  const advance = roundPaise(parseNum(state.advance));
-  const balanceDue = Math.max(0, roundPaise(grandTotal - advance));
-
   return {
     qtyTotal,
-    subtotal,
-    discount,
-    grandTotal,
-    total: grandTotal, // for backwards compatibility
-    advance,
-    balanceDue,
+    total: totalPaise / 100,
   };
 }
 
@@ -193,54 +137,7 @@ function formatDateDisplay(iso) {
   return `${d}/${m}/${y}`;
 }
 
-/* ---------- quotation validity calculation ---------- */
-
-function calcQuotationValidity(issueDateIso, validDays = 15) {
-  const cleanDate = extractISODate(issueDateIso) || todayISO();
-  const [y, m, d] = cleanDate.split("-").map(Number);
-  if (!y || !m || !d) return "";
-
-  const days = parseInt(validDays, 10) || 15;
-  const targetDate = new Date(y, m - 1, d + days);
-
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${pad(targetDate.getDate())}/${pad(targetDate.getMonth() + 1)}/${targetDate.getFullYear()}`;
-}
-
-/* ---------- reference number generators (separate invoice vs quotation) ---------- */
-
-function generateRefNo(type = currentDocType) {
-  const list = loadInvoices();
-
-  if (type === "quotation") {
-    // Find highest QT number: QT-1001, QT-1002...
-    let maxQt = 1000;
-    list.forEach((doc) => {
-      const ref = String(doc.refNo || "").trim();
-      const m = ref.match(/^QT-(\d+)$/i);
-      if (m) {
-        const num = parseInt(m[1], 10);
-        if (num > maxQt) maxQt = num;
-      }
-    });
-    return `QT-${maxQt + 1}`;
-  }
-
-  // Standard invoice number (numeric sequence or 5-digit number)
-  let maxInv = 0;
-  list.forEach((doc) => {
-    if (doc.type !== "quotation") {
-      const ref = String(doc.refNo || "").trim();
-      if (/^\d{4,6}$/.test(ref)) {
-        const num = parseInt(ref, 10);
-        if (num > maxInv) maxInv = num;
-      }
-    }
-  });
-
-  if (maxInv >= 1000) {
-    return String(maxInv + 1);
-  }
+function generateRefNo() {
   return Date.now().toString().slice(-5);
 }
 
@@ -410,39 +307,6 @@ function numberToWordsIndian(num) {
   return (result ? result : "Zero Rupees") + " Only";
 }
 
-/* ---------- theme management (light & dark mode) ---------- */
-
-function initTheme() {
-  let theme = "light";
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "light" || saved === "dark") {
-      theme = saved;
-    } else if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      theme = "dark";
-    }
-  } catch (e) {
-    // fallback light
-  }
-  applyTheme(theme);
-}
-
-function applyTheme(theme) {
-  if (typeof document === "undefined") return;
-  document.documentElement.setAttribute("data-theme", theme);
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch (e) {}
-}
-
-function toggleTheme() {
-  if (typeof document === "undefined") return;
-  const current = document.documentElement.getAttribute("data-theme") || "light";
-  const next = current === "dark" ? "light" : "dark";
-  applyTheme(next);
-  showToast(`Switched to ${next} mode`);
-}
-
 /* ---------- navigation ---------- */
 
 function showView(view) {
@@ -456,11 +320,9 @@ function showView(view) {
     if (isDash) {
       els.toolbarSubtitle.textContent = "Dashboard";
     } else {
-      const isQuotation = currentDocType === "quotation";
-      const docLabel = isQuotation ? "Quotation" : "Invoice";
       els.toolbarSubtitle.textContent = currentId && els.refNo && els.refNo.value
-        ? `Edit ${docLabel.toLowerCase()} #${els.refNo.value}`
-        : `Create ${docLabel.toLowerCase()}`;
+        ? `Edit invoice #${els.refNo.value}`
+        : "Create invoice";
     }
   }
   if (els.toolbarCreateActions) els.toolbarCreateActions.hidden = isDash;
@@ -480,87 +342,17 @@ function showView(view) {
   }
 }
 
-/* ---------- document type switching (Invoice vs Quotation) ---------- */
-
-function setDocType(type, preserveRefNo = false) {
-  currentDocType = type === "quotation" ? "quotation" : "invoice";
-  const isQuotation = currentDocType === "quotation";
-
-  // Update Toggle UI
-  if (typeof document !== "undefined") {
-    document.querySelectorAll(".doc-toggle-btn").forEach((btn) => {
-      const active = btn.dataset.type === currentDocType;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-checked", active ? "true" : "false");
-    });
-  }
-
-  // Update Field Labels & Visibility
-  if (els.editorTitle) {
-    els.editorTitle.textContent = isQuotation ? "Quotation details" : "Invoice details";
-  }
-  if (els.refNoLabel) {
-    els.refNoLabel.textContent = isQuotation ? "Quotation No" : "Invoice No";
-  }
-  if (els.issueDateLabel) {
-    els.issueDateLabel.textContent = isQuotation ? "Date of estimate" : "Date of issue";
-  }
-  if (els.invoiceSpecificFields) {
-    els.invoiceSpecificFields.style.display = isQuotation ? "none" : "";
-  }
-  if (els.quotationSpecificFields) {
-    els.quotationSpecificFields.style.display = isQuotation ? "" : "none";
-  }
-  if (els.fieldAdvanceWrap) {
-    els.fieldAdvanceWrap.style.display = isQuotation ? "none" : "";
-  }
-  if (els.editorGrandTotalLabel) {
-    els.editorGrandTotalLabel.textContent = isQuotation ? "Estimate Total" : "Grand Total";
-  }
-  if (els.editorProfitItem) {
-    els.editorProfitItem.style.display = isQuotation ? "none" : "";
-  }
-  if (els.btnConvertToInvoice) {
-    els.btnConvertToInvoice.style.display = isQuotation ? "" : "none";
-  }
-
-  // If changing type on a new document, generate corresponding reference number
-  if (!preserveRefNo && els.refNo) {
-    els.refNo.value = generateRefNo(currentDocType);
-  }
-
-  updateValidUntilDisplay();
-  updatePreview();
-  persistDraft();
-}
-
-function updateValidUntilDisplay() {
-  if (!els.validUntilDisplay || !els.issueDate) return;
-  const days = els.validDays ? parseInt(els.validDays.value, 10) || 15 : 15;
-  const validUntil = calcQuotationValidity(els.issueDate.value, days);
-  els.validUntilDisplay.textContent = `${validUntil} (${days} days)`;
-}
-
-/* ---------- form state ---------- */
+/* ---------- state & form ---------- */
 
 function getFormState() {
-  const isQuotation = currentDocType === "quotation";
-  const validDaysNum = els.validDays ? parseInt(els.validDays.value, 10) || 15 : 15;
-  const issueDateVal = els.issueDate ? extractISODate(els.issueDate.value) || todayISO() : todayISO();
-
   return {
     id: currentId || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-    type: currentDocType,
     customerName: els.customerName ? els.customerName.value.trim() : "",
     customerPhone: els.customerPhone ? els.customerPhone.value.trim() : "",
     refNo: els.refNo ? els.refNo.value.trim() : "",
-    issueDate: issueDateVal,
-    validDays: validDaysNum,
-    validUntil: isQuotation ? calcQuotationValidity(issueDateVal, validDaysNum) : "",
+    issueDate: els.issueDate ? extractISODate(els.issueDate.value) || todayISO() : todayISO(),
     paymentMode: els.paymentMode ? els.paymentMode.value.trim() : "Paid – UPI / Cash",
-    profit: !isQuotation && els.profit && els.profit.value !== "" ? roundPaise(parseNum(els.profit.value)) : 0,
-    discount: els.discount && els.discount.value !== "" ? roundPaise(parseNum(els.discount.value)) : 0,
-    advance: !isQuotation && els.advance && els.advance.value !== "" ? roundPaise(parseNum(els.advance.value)) : 0,
+    profit: els.profit && els.profit.value !== "" ? roundPaise(parseNum(els.profit.value)) : 0,
     notes: els.notes ? els.notes.value.trim() : "",
     items: items.map((it) => ({
       name: (it.name || "").trim(),
@@ -589,7 +381,6 @@ function addItem(data = { name: "", serialNo: "", warrantyValue: 1, warrantyUnit
   }
   const warranty = buildWarrantyText(warrantyValue, warrantyUnit);
   const validTill = data.validTill || calcWarrantyValidity(issueDate, warranty);
-
   items.push({
     id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
     name: data.name || "",
@@ -601,7 +392,6 @@ function addItem(data = { name: "", serialNo: "", warrantyValue: 1, warrantyUnit
     qty: data.qty !== undefined && data.qty !== "" ? parseNum(data.qty) : 1,
     price: data.price !== undefined && data.price !== "" ? parseNum(data.price) : "",
   });
-
   renderItems();
   updatePreview();
   persistDraft();
@@ -620,7 +410,6 @@ function removeItem(id) {
 function renderItems() {
   if (!els.itemsList) return;
   els.itemsList.innerHTML = "";
-
   items.forEach((it, index) => {
     const card = document.createElement("div");
     card.className = "item-card";
@@ -642,11 +431,11 @@ function renderItems() {
         <div class="field-warranty">
           <div class="warranty-two-inputs">
             <label>
-              <span>Warranty duration</span>
+              <span>No . of Yr/month</span>
               <input type="number" data-field="warrantyValue" min="0" step="1" inputmode="numeric" value="${escapeAttr(it.warrantyValue)}" placeholder="e.g. 1" />
             </label>
             <label>
-              <span>Unit</span>
+              <span>Month or Year</span>
               <select data-field="warrantyUnit">
                 <option value="Year" ${it.warrantyUnit === "Year" ? "selected" : ""}>Year</option>
                 <option value="Month" ${it.warrantyUnit === "Month" ? "selected" : ""}>Month</option>
@@ -716,80 +505,25 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;");
 }
 
-/* ---------- live sheet preview update ---------- */
+/* ---------- preview ---------- */
 
 function updatePreview() {
   const state = getFormState();
   const totals = calcTotals(state);
-  const isQuotation = state.type === "quotation";
 
-  // Summary box updates in editor
-  if (els.editorSubtotal) {
-    els.editorSubtotal.textContent = `₹ ${formatMoney(totals.subtotal)}`;
-  }
-  if (els.editorDiscountItem && els.editorDiscountTotal) {
-    if (totals.discount > 0) {
-      els.editorDiscountItem.style.display = "";
-      els.editorDiscountTotal.textContent = `-₹ ${formatMoney(totals.discount)}`;
-    } else {
-      els.editorDiscountItem.style.display = "none";
-    }
-  }
-  if (els.editorGrandTotal) {
-    els.editorGrandTotal.textContent = `₹ ${formatMoney(totals.grandTotal)}`;
-  }
-  if (els.editorAdvanceItem && els.editorAdvanceTotal) {
-    if (!isQuotation && totals.advance > 0) {
-      els.editorAdvanceItem.style.display = "";
-      els.editorAdvanceTotal.textContent = `₹ ${formatMoney(totals.advance)}`;
-    } else {
-      els.editorAdvanceItem.style.display = "none";
-    }
-  }
-  if (els.editorBalanceItem && els.editorBalanceTotal) {
-    if (!isQuotation && (totals.advance > 0 || String(state.paymentMode || "").includes("Advance") || String(state.paymentMode || "").includes("Pending"))) {
-      els.editorBalanceItem.style.display = "";
-      els.editorBalanceTotal.textContent = `₹ ${formatMoney(totals.balanceDue)}`;
-    } else {
-      els.editorBalanceItem.style.display = "none";
-    }
+  if (els.editorBillTotal) {
+    els.editorBillTotal.textContent = `₹ ${formatMoney(totals.total)}`;
   }
   if (els.editorProfitTotal) {
     els.editorProfitTotal.textContent = `₹ ${formatMoney(parseNum(state.profit))}`;
   }
 
-  // Live Sheet Preview Tags & Labels
-  if (els.previewDocTag) {
-    els.previewDocTag.textContent = isQuotation ? "QUOTATION" : "TAX INVOICE";
-    els.previewDocTag.className = isQuotation ? "tag tag-quotation" : "tag";
-  }
-  if (els.previewCompanyName) els.previewCompanyName.textContent = "Indu Enterprise";
   if (els.previewCustomerName) els.previewCustomerName.textContent = state.customerName || "Customer Name";
   if (els.previewCustomerPhone) els.previewCustomerPhone.textContent = state.customerPhone || "—";
-
-  if (els.previewRefTag) {
-    els.previewRefTag.textContent = isQuotation ? "QUOTATION NO" : "INVOICE NO";
-  }
   if (els.previewRefNo) els.previewRefNo.textContent = state.refNo || "—";
-
-  if (els.previewDateTag) {
-    els.previewDateTag.textContent = isQuotation ? "DATE OF ESTIMATE" : "DATE OF ISSUE";
-  }
   if (els.previewDate) els.previewDate.textContent = formatDateDisplay(state.issueDate);
+  if (els.previewPayment) els.previewPayment.textContent = state.paymentMode || "Paid – UPI / Cash";
 
-  if (els.previewMetaThirdTag) {
-    els.previewMetaThirdTag.textContent = isQuotation ? "VALID UNTIL" : "PAYMENT STATUS";
-  }
-  if (els.previewPayment) {
-    if (isQuotation) {
-      const vUntil = state.validUntil || calcQuotationValidity(state.issueDate, state.validDays);
-      els.previewPayment.textContent = `${vUntil} (${state.validDays || 15} days)`;
-    } else {
-      els.previewPayment.textContent = state.paymentMode || "Paid – UPI / Cash";
-    }
-  }
-
-  // Preview Items Table
   if (els.previewItems) {
     const filled = state.items.filter((it) => it.name || it.qty || it.price);
     if (filled.length === 0) {
@@ -798,7 +532,7 @@ function updatePreview() {
     } else {
       els.previewItems.innerHTML = filled
         .map((it, i) => {
-          const lineAmt = roundPaise(parseNum(it.qty) * parseNum(it.price));
+          const amount = roundPaise(parseNum(it.qty) * parseNum(it.price));
           const cleanSerial = String(it.serialNo || "").trim();
           const serialHtml = isValidSerialNo(cleanSerial)
             ? `<span class="sub">Serial no: ${escapeHtml(cleanSerial)}</span>`
@@ -816,7 +550,7 @@ function updatePreview() {
             <td>${warrantyHtml}${validityHtml}</td>
             <td class="n">${formatQty(it.qty)}</td>
             <td class="n">${formatMoney(it.price)}</td>
-            <td class="n">${formatMoney(lineAmt)}</td>
+            <td class="n">${formatMoney(amount)}</td>
           </tr>`;
         })
         .join("");
@@ -824,45 +558,8 @@ function updatePreview() {
   }
 
   if (els.previewQtyTotal) els.previewQtyTotal.textContent = formatQty(totals.qtyTotal);
-  if (els.previewSubtotal) els.previewSubtotal.textContent = `₹ ${formatMoney(totals.subtotal)}`;
-
-  if (els.previewDiscountRow && els.previewDiscount) {
-    if (totals.discount > 0) {
-      els.previewDiscountRow.style.display = "";
-      els.previewDiscount.textContent = `-₹ ${formatMoney(totals.discount)}`;
-    } else {
-      els.previewDiscountRow.style.display = "none";
-    }
-  }
-
-  if (els.previewGrandLabel) {
-    els.previewGrandLabel.textContent = isQuotation ? "Estimate total" : "Grand total";
-  }
-  if (els.previewGrandTotal) {
-    els.previewGrandTotal.textContent = `₹ ${formatMoney(totals.grandTotal)}`;
-  }
-
-  if (els.previewAdvanceRow && els.previewAdvance) {
-    if (!isQuotation && totals.advance > 0) {
-      els.previewAdvanceRow.style.display = "";
-      els.previewAdvance.textContent = `₹ ${formatMoney(totals.advance)}`;
-    } else {
-      els.previewAdvanceRow.style.display = "none";
-    }
-  }
-
-  if (els.previewBalanceRow && els.previewBalance) {
-    if (!isQuotation && (totals.advance > 0 || String(state.paymentMode || "").includes("Advance") || String(state.paymentMode || "").includes("Pending"))) {
-      els.previewBalanceRow.style.display = "";
-      els.previewBalance.textContent = `₹ ${formatMoney(totals.balanceDue)}`;
-    } else {
-      els.previewBalanceRow.style.display = "none";
-    }
-  }
-
-  if (els.previewWords) {
-    els.previewWords.textContent = `Amount in words: ${numberToWordsIndian(totals.grandTotal)}`;
-  }
+  if (els.previewGrandTotal) els.previewGrandTotal.textContent = `₹ ${formatMoney(totals.total)}`;
+  if (els.previewWords) els.previewWords.textContent = `Amount in words: ${numberToWordsIndian(totals.total)}`;
 
   if (els.previewNotes) {
     if (state.notes) {
@@ -872,12 +569,6 @@ function updatePreview() {
       els.previewNotes.hidden = true;
       els.previewNotes.textContent = "";
     }
-  }
-
-  if (els.previewTerms) {
-    els.previewTerms.textContent = isQuotation
-      ? "Note: This is an estimate quotation and not a tax invoice. Prices are valid until expiry date."
-      : "Terms: Warranty covers manufacturing defects only. Physical damage & electrical burnout not covered.";
   }
 }
 
@@ -928,17 +619,12 @@ function clearDraft() {
 
 function applyState(state) {
   currentId = state.id || null;
-  currentDocType = state.type === "quotation" ? "quotation" : "invoice";
-
   if (els.customerName) els.customerName.value = state.customerName || "";
   if (els.customerPhone) els.customerPhone.value = state.customerPhone || "";
-  if (els.refNo) els.refNo.value = state.refNo || generateRefNo(currentDocType);
+  if (els.refNo) els.refNo.value = state.refNo || generateRefNo();
   if (els.issueDate) els.issueDate.value = extractISODate(state.issueDate) || todayISO();
-  if (els.validDays) els.validDays.value = state.validDays || 15;
   if (els.paymentMode) els.paymentMode.value = state.paymentMode || "Paid – UPI / Cash";
   if (els.profit) els.profit.value = state.profit !== undefined && state.profit !== null && state.profit !== "" ? state.profit : "";
-  if (els.discount) els.discount.value = state.discount !== undefined && state.discount !== null && state.discount !== "" ? state.discount : "";
-  if (els.advance) els.advance.value = state.advance !== undefined && state.advance !== null && state.advance !== "" ? state.advance : "";
   if (els.notes) els.notes.value = state.notes || "";
 
   items = (state.items && state.items.length
@@ -966,76 +652,34 @@ function applyState(state) {
       price: it.price !== undefined && it.price !== "" ? parseNum(it.price) : "",
     };
   });
-
-  setDocType(currentDocType, true);
   renderItems();
   updatePreview();
 }
 
-function newInvoice(forceType = null) {
-  const type = forceType || currentDocType || "invoice";
+function newInvoice() {
   currentId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-
   applyState({
     id: currentId,
-    type: type,
     customerName: "",
     customerPhone: "",
-    refNo: generateRefNo(type),
+    refNo: generateRefNo(),
     issueDate: todayISO(),
-    validDays: 15,
     paymentMode: "Paid – UPI / Cash",
     profit: "",
-    discount: "",
-    advance: "",
     notes: "",
     items: [{ name: "", serialNo: "", warrantyValue: 1, warrantyUnit: "Year", warranty: "1 Year", validTill: "", qty: 1, price: "" }],
   });
-
   clearDraft();
   if (els.toolbarSubtitle && currentView === "create") {
-    els.toolbarSubtitle.textContent = type === "quotation" ? "Create quotation" : "Create invoice";
+    els.toolbarSubtitle.textContent = "Create invoice";
   }
-  showToast(type === "quotation" ? "New quotation ready" : "New invoice ready");
+  showToast("New invoice ready");
 }
-
-/* ---------- "Convert to invoice" action ---------- */
-
-function convertQuotationToInvoice(quotation) {
-  if (!quotation) return;
-
-  const newId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-  const newRefNo = generateRefNo("invoice");
-
-  const invoiceState = {
-    ...quotation,
-    id: newId,
-    type: "invoice",
-    refNo: newRefNo,
-    issueDate: todayISO(),
-    paymentMode: "Paid – UPI / Cash",
-    advance: quotation.advance || "",
-    profit: "",
-    notes: quotation.notes || "",
-  };
-
-  applyState(invoiceState);
-  showView("create");
-  if (els.toolbarSubtitle) {
-    els.toolbarSubtitle.textContent = `New Invoice #${newRefNo} (from ${quotation.refNo})`;
-  }
-  showToast(`Converted ${quotation.refNo} to new invoice #${newRefNo} — Ready to save!`, 3200);
-}
-
-/* ---------- save & delete operations ---------- */
 
 async function saveInvoice() {
   if (isSaving) return;
 
   const state = getFormState();
-  const isQuotation = state.type === "quotation";
-  const docTypeLabel = isQuotation ? "quotation" : "invoice";
-
   if (!state.customerName) {
     showToast("Enter customer name");
     if (els.customerName) els.customerName.focus();
@@ -1069,33 +713,33 @@ async function saveInvoice() {
     else list.unshift(state);
     saveInvoices(list);
 
-    // 2. Clear draft since changes are successfully saved
+    // 2. Clear uncommitted draft since changes are successfully saved
     clearDraft();
 
     // 3. Update dashboard immediately without requiring page reload
     renderDashboard();
     if (els.toolbarSubtitle && currentView === "create") {
-      els.toolbarSubtitle.textContent = `Edit ${docTypeLabel} #${state.refNo}`;
+      els.toolbarSubtitle.textContent = `Edit invoice #${state.refNo}`;
     }
-    showToast(`${isQuotation ? "Quotation" : "Invoice"} saved successfully`);
+    showToast("Invoice saved successfully");
 
     // 4. Persist to Supabase
     if (window.invoiceDb) {
       const res = await window.invoiceDb.saveInvoice(state);
       if (res && res.localOnly === false) {
-        showToast("Saved & synced to Cloud");
+        showToast("Changes saved & synced to Supabase");
       } else if (res && res.localOnly === true) {
-        showToast("Saved locally (waiting to sync)");
+        showToast("Invoice saved locally (waiting to sync)");
       }
     }
   } catch (err) {
-    console.error("Save error:", err);
-    showToast("Unable to save. Please try again.");
+    console.error("Save invoice error:", err);
+    showToast("Unable to save invoice. Please try again.");
   } finally {
     isSaving = false;
     if (els.btnSave) {
       els.btnSave.disabled = false;
-      els.btnSave.textContent = "Save document";
+      els.btnSave.textContent = "Save invoice";
     }
   }
 }
@@ -1116,17 +760,16 @@ function deleteInvoice(id) {
   }
 
   renderDashboard();
-  showToast("Document deleted");
+  showToast("Invoice deleted");
 }
 
 function openInvoice(inv) {
   applyState(inv);
   showView("create");
   if (els.toolbarSubtitle) {
-    const isQuotation = inv.type === "quotation";
-    els.toolbarSubtitle.textContent = `Edit ${isQuotation ? "quotation" : "invoice"} #${inv.refNo || ""}`;
+    els.toolbarSubtitle.textContent = `Edit invoice #${inv.refNo || ""}`;
   }
-  showToast(`${inv.type === "quotation" ? "Quotation" : "Invoice"} loaded`);
+  showToast("Invoice loaded");
 }
 
 /* ---------- dashboard filters (timezone-safe, inclusive calendar bounds) ---------- */
@@ -1179,20 +822,13 @@ function getPeriodBounds(period, refDate = new Date()) {
   };
 }
 
-function filterInvoicesByPeriod(invoices, period, refDate = new Date(), docFilter = "all") {
+function filterInvoicesByPeriod(invoices, period, refDate = new Date()) {
   const { start, end, label } = getPeriodBounds(period, refDate);
-
-  let filtered = (invoices || []).filter((inv) => {
+  const filtered = (invoices || []).filter((inv) => {
     const iso = extractISODate(inv.issueDate);
     if (!iso) return false;
     return iso >= start && iso <= end;
   });
-
-  if (docFilter === "invoice") {
-    filtered = filtered.filter((inv) => inv.type !== "quotation");
-  } else if (docFilter === "quotation") {
-    filtered = filtered.filter((inv) => inv.type === "quotation");
-  }
 
   filtered.sort((a, b) => {
     const da = extractISODate(a.issueDate);
@@ -1210,26 +846,16 @@ function filterInvoicesByPeriod(invoices, period, refDate = new Date(), docFilte
 function renderDashboard() {
   if (!els.dashList) return;
 
-  const allInvoices = loadInvoices();
-  const { filtered, label } = filterInvoicesByPeriod(allInvoices, currentPeriod, new Date(), currentDocFilter);
+  const invoices = loadInvoices();
+  const { filtered, label } = filterInvoicesByPeriod(invoices, currentPeriod);
 
-  // Calculate statistics across period
-  // NOTE: Quotations are strictly excluded from Revenue and Profit!
-  let invoicesCount = 0;
-  let quotationsCount = 0;
   let totalRevenuePaise = 0;
   let totalProfitPaise = 0;
 
   filtered.forEach((inv) => {
-    const isQuotation = inv.type === "quotation";
-    if (isQuotation) {
-      quotationsCount++;
-    } else {
-      invoicesCount++;
-      const totals = calcTotals(inv);
-      totalRevenuePaise += Math.round(totals.grandTotal * 100);
-      totalProfitPaise += Math.round(roundPaise(parseNum(inv.profit)) * 100);
-    }
+    const totals = calcTotals(inv);
+    totalRevenuePaise += Math.round(totals.total * 100);
+    totalProfitPaise += Math.round(roundPaise(parseNum(inv.profit)) * 100);
   });
 
   const revenue = totalRevenuePaise / 100;
@@ -1237,7 +863,7 @@ function renderDashboard() {
   const isProfitMode = currentDashMode === "profit";
 
   if (els.dashHeroLabel) {
-    els.dashHeroLabel.textContent = isProfitMode ? "Total profit" : "Total revenue";
+    els.dashHeroLabel.textContent = isProfitMode ? "Total profit" : "Total bill amount";
   }
   if (els.dashHeroAmount) {
     els.dashHeroAmount.textContent = isProfitMode
@@ -1245,14 +871,20 @@ function renderDashboard() {
       : `₹ ${formatMoney(revenue)}`;
   }
   if (els.dashHeroMeta) {
-    els.dashHeroMeta.textContent = `${invoicesCount} invoice${invoicesCount === 1 ? "" : "s"}${quotationsCount > 0 ? ` · ${quotationsCount} quotation${quotationsCount === 1 ? "" : "s"}` : ""}`;
+    els.dashHeroMeta.textContent = `${filtered.length} invoice${filtered.length === 1 ? "" : "s"}`;
   }
-
-  if (els.dashCount) els.dashCount.textContent = String(invoicesCount);
-  if (els.dashRevenue) els.dashRevenue.textContent = `₹ ${formatMoneyShort(revenue)}`;
-  if (els.dashProfit) els.dashProfit.textContent = `₹ ${formatMoneyShort(totalProfit)}`;
-  if (els.dashQuotationsCount) els.dashQuotationsCount.textContent = String(quotationsCount);
-  if (els.dashPeriodLabel) els.dashPeriodLabel.textContent = label;
+  if (els.dashCount) {
+    els.dashCount.textContent = String(filtered.length);
+  }
+  if (els.dashRevenue) {
+    els.dashRevenue.textContent = `₹ ${formatMoneyShort(revenue)}`;
+  }
+  if (els.dashProfit) {
+    els.dashProfit.textContent = `₹ ${formatMoneyShort(totalProfit)}`;
+  }
+  if (els.dashPeriodLabel) {
+    els.dashPeriodLabel.textContent = label;
+  }
 
   els.dashList.innerHTML = "";
   if (els.dashEmpty) {
@@ -1261,89 +893,69 @@ function renderDashboard() {
 
   filtered.forEach((inv) => {
     const totals = calcTotals(inv);
-    const isQuotation = inv.type === "quotation";
     const profitNum = roundPaise(parseNum(inv.profit));
-    const hasProfit = !isQuotation && inv.profit !== undefined && inv.profit !== null && String(inv.profit).trim() !== "";
+    const hasProfit = inv.profit !== undefined && inv.profit !== null && String(inv.profit).trim() !== "";
 
     const li = document.createElement("li");
     li.className = "dash-item";
 
-    const docTypeBadge = isQuotation
-      ? `<span class="badge-doc badge-quotation">Quotation</span>`
-      : `<span class="badge-doc badge-invoice">Invoice</span>`;
-
-    let statusBadge = "";
-    if (isQuotation) {
-      const vUntil = inv.validUntil || calcQuotationValidity(inv.issueDate, inv.validDays);
-      statusBadge = `<span class="badge-status">Valid till ${escapeHtml(vUntil)}</span>`;
-    } else {
-      const mode = inv.paymentMode || "Paid – UPI / Cash";
-      const isPaid = mode.toLowerCase().startsWith("paid");
-      const isPending = mode.toLowerCase().includes("pending");
-      const isAdv = mode.toLowerCase().includes("advance");
-      const statusClass = isPaid ? "paid" : (isPending ? "pending" : (isAdv ? "advance" : ""));
-      statusBadge = `<span class="badge-status ${statusClass}">${escapeHtml(mode)}</span>`;
-    }
-
-    const amountDisplay = isQuotation
-      ? `₹ ${formatMoney(totals.grandTotal)}`
-      : (isProfitMode && profitNum > 0
-          ? `+₹ ${formatMoney(profitNum)}`
-          : `₹ ${formatMoney(totals.grandTotal)}`);
-
-    const amountColorStyle = isProfitMode && !isQuotation && profitNum > 0
-      ? "color:var(--green)"
-      : (isQuotation ? "color:var(--purple)" : "");
-
-    const convertActionBtn = isQuotation
-      ? `<button type="button" class="dash-act dash-act-convert" data-act="convert">Convert to invoice</button>`
-      : "";
-
-    li.innerHTML = `
-      <button type="button" class="dash-item-main">
-        <div class="dash-item-top">
-          <div class="dash-item-cust">
-            <strong>${escapeHtml(inv.customerName) || "Untitled"}</strong>
-            ${docTypeBadge}
-            ${statusBadge}
+    if (isProfitMode) {
+      li.innerHTML = `
+        <button type="button" class="dash-item-main">
+          <div class="dash-item-top">
+            <div class="dash-item-cust">
+              <strong>${escapeHtml(inv.customerName) || "Untitled"}</strong>
+              <span class="dash-profit-badge">Profit</span>
+            </div>
+            <span class="dash-item-amt" style="color:var(--warr)">+₹ ${formatMoney(profitNum)}</span>
           </div>
-          <span class="dash-item-amt" style="${amountColorStyle}">${amountDisplay}</span>
+          <div class="dash-item-meta">
+            Bill: ₹ ${formatMoney(totals.total)} · #${escapeHtml(inv.refNo)} · ${formatDateDisplay(inv.issueDate)}
+            ${inv.customerPhone ? ` · ${escapeHtml(inv.customerPhone)}` : ""}
+          </div>
+        </button>
+        <div class="dash-item-actions">
+          <button type="button" class="dash-act dash-act-wa" data-act="whatsapp">WhatsApp</button>
+          <button type="button" class="dash-act" data-act="open">Open</button>
+          <button type="button" class="dash-act dash-act-danger" data-act="delete">Delete</button>
         </div>
-        <div class="dash-item-meta">
-          #${escapeHtml(inv.refNo)} · ${formatDateDisplay(inv.issueDate)}
-          ${inv.customerPhone ? ` · ${escapeHtml(inv.customerPhone)}` : ""}
-          ${!isQuotation && totals.discount > 0 ? ` · Disc: ₹${formatMoney(totals.discount)}` : ""}
-          ${!isQuotation && totals.advance > 0 ? ` · Adv: ₹${formatMoney(totals.advance)} (Bal: ₹${formatMoney(totals.balanceDue)})` : ""}
-          ${!isQuotation && hasProfit ? ` · Profit: ₹${formatMoney(profitNum)}` : ""}
+      `;
+    } else {
+      const profitBadge = hasProfit || profitNum > 0
+        ? `<span class="dash-profit-badge">Profit: ₹ ${formatMoney(profitNum)}</span>`
+        : "";
+
+      li.innerHTML = `
+        <button type="button" class="dash-item-main">
+          <div class="dash-item-top">
+            <div class="dash-item-cust">
+              <strong>${escapeHtml(inv.customerName) || "Untitled"}</strong>
+              ${profitBadge}
+            </div>
+            <span class="dash-item-amt">₹ ${formatMoney(totals.total)}</span>
+          </div>
+          <div class="dash-item-meta">
+            #${escapeHtml(inv.refNo)} · ${formatDateDisplay(inv.issueDate)}
+            ${inv.customerPhone ? ` · ${escapeHtml(inv.customerPhone)}` : ""}
+          </div>
+        </button>
+        <div class="dash-item-actions">
+          <button type="button" class="dash-act dash-act-wa" data-act="whatsapp">WhatsApp</button>
+          <button type="button" class="dash-act" data-act="open">Open</button>
+          <button type="button" class="dash-act dash-act-danger" data-act="delete">Delete</button>
         </div>
-      </button>
-      <div class="dash-item-actions">
-        <button type="button" class="dash-act dash-act-wa" data-act="whatsapp">WhatsApp</button>
-        <button type="button" class="dash-act" data-act="open">Open</button>
-        ${convertActionBtn}
-        <button type="button" class="dash-act dash-act-danger" data-act="delete">Delete</button>
-      </div>
-    `;
+      `;
+    }
 
     li.querySelector(".dash-item-main").addEventListener("click", () => openInvoice(inv));
     li.querySelector('[data-act="open"]').addEventListener("click", () => openInvoice(inv));
     li.querySelector('[data-act="whatsapp"]').addEventListener("click", () => shareWhatsAppInvoice(inv));
-
-    if (isQuotation) {
-      const convertBtn = li.querySelector('[data-act="convert"]');
-      if (convertBtn) {
-        convertBtn.addEventListener("click", () => convertQuotationToInvoice(inv));
-      }
-    }
-
     li.querySelector('[data-act="delete"]').addEventListener("click", () => {
-      const docLabel = isQuotation ? "quotation" : "invoice";
       const custText = inv.customerName ? ` for ${inv.customerName}` : "";
-      if (confirm(`Delete ${docLabel} #${inv.refNo}${custText}?`)) {
+      if (confirm(`Delete invoice #${inv.refNo}${custText}?`)) {
         deleteInvoice(inv.id);
       }
     });
-
     els.dashList.appendChild(li);
   });
 }
@@ -1372,27 +984,14 @@ function setPeriod(period) {
   renderDashboard();
 }
 
-function setDocFilter(filter) {
-  currentDocFilter = filter;
-  if (typeof document !== "undefined") {
-    document.querySelectorAll(".doc-filter-tab").forEach((tab) => {
-      const active = tab.dataset.typeFilter === filter;
-      tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", active ? "true" : "false");
-    });
-  }
-  renderDashboard();
-}
-
-/* ---------- whatsapp share (strictly private profit, re-branded Indu Enterprise) ---------- */
+/* ---------- whatsapp share (strictly private profit) ---------- */
 
 function shareWhatsAppInvoice(targetState = null) {
   const isTargetProvided = !!targetState;
   const state = isTargetProvided ? targetState : getFormState();
   const totals = calcTotals(state);
-  const isQuotation = state.type === "quotation";
   const customerName = state.customerName || "Customer";
-  const totalStr = `₹ ${formatMoney(totals.grandTotal)}`;
+  const totalStr = `₹ ${formatMoney(totals.total)}`;
 
   let rawPhone = (state.customerPhone || "").replace(/\D/g, "");
   let phone = "";
@@ -1412,58 +1011,16 @@ function shareWhatsAppInvoice(targetState = null) {
     return;
   }
 
-  // Build items summary text
-  const itemsText = (state.items || [])
-    .filter((it) => it.name)
-    .map((it, idx) => {
-      const lineAmt = formatMoney(roundPaise(parseNum(it.qty) * parseNum(it.price)));
-      return `${idx + 1}. ${it.name} (Qty: ${formatQty(it.qty)}) - ₹${lineAmt}`;
-    })
-    .join("\n");
-
-  let message = "";
-  if (isQuotation) {
-    const validUntil = state.validUntil || calcQuotationValidity(state.issueDate, state.validDays);
-    message = `*Indu Enterprise*
-RO Water Purifier Sales & Service
-Ph: 7904015662 | 6382182592
-
-Dear ${customerName},
-Thank you for your enquiry! Here are the details of your *Quotation* #${state.refNo || "QT"}:
-📅 Date: ${formatDateDisplay(state.issueDate)}
-⏳ Valid Until: ${validUntil} (${state.validDays || 15} days)
-
-📦 *Items:*
-${itemsText || "RO Purifier Products / Service"}
-
-💰 Subtotal: ₹ ${formatMoney(totals.subtotal)}
-${totals.discount > 0 ? `🏷️ Discount: -₹ ${formatMoney(totals.discount)}\n` : ""}💵 *Estimate Total: ${totalStr}*
-
-_Note: This is an estimate quotation and not a tax invoice._
-Looking forward to doing business with you!
-*Indu Enterprise*`;
-  } else {
-    message = `*Indu Enterprise*
-RO Water Purifier Sales & Service
-Ph: 7904015662 | 6382182592
-
-Dear ${customerName},
-Here are the details of your *Sale Invoice* #${state.refNo || "INV"}:
-📅 Date: ${formatDateDisplay(state.issueDate)}
-
-📦 *Items:*
-${itemsText || "RO Purifier Products / Service"}
-
-💰 Subtotal: ₹ ${formatMoney(totals.subtotal)}
-${totals.discount > 0 ? `🏷️ Discount: -₹ ${formatMoney(totals.discount)}\n` : ""}💵 *Grand Total: ${totalStr}*
-💳 Payment Status: ${state.paymentMode || "Paid – UPI / Cash"}
-${totals.advance > 0 ? `💵 Advance Paid: ₹ ${formatMoney(totals.advance)}\n` : ""}${totals.balanceDue > 0 ? `⚠️ Balance Due: ₹ ${formatMoney(totals.balanceDue)}\n` : ""}
-Thank you for doing business with us!
-*Indu Enterprise*`;
-  }
+  // Privacy: Profit NEVER appears in customer-facing message
+  const message = `Hi ${customerName},
+Details of your Sale Invoice from INDU Enterprises
+Invoice Amount: ${totalStr}
+Thank you for doing business with us,
+INDU Enterprises
+6382182592 | 7904015662`;
 
   const encodedMsg = encodeURIComponent(message);
-  const filename = `Indu-Enterprise-${isQuotation ? "Quotation" : "Invoice"}-${state.refNo || "doc"}.pdf`;
+  const filename = `INDU-RO-Invoice-${state.refNo || "bill"}.pdf`;
 
   // 1. Generate PDF and trigger download immediately
   let pdfBlob = null;
@@ -1499,42 +1056,23 @@ Thank you for doing business with us!
     window.open(desktopUrl, "_blank");
   }
 
-  showToast("Opening WhatsApp chat… PDF downloaded!");
+  showToast("Opening WhatsApp chat… invoice PDF downloaded!");
 }
 
 /* ---------- init & event binding ---------- */
 
 function bindEvents() {
-  // Theme Toggle Button
-  if (els.btnThemeToggle) {
-    els.btnThemeToggle.addEventListener("click", toggleTheme);
-  }
-
-  // Document Type Toggle (Invoice vs Quotation)
-  if (typeof document !== "undefined") {
-    document.querySelectorAll(".doc-toggle-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setDocType(btn.dataset.type);
-      });
-    });
-  }
-
-  // Inputs change handlers
   [
     "customerName",
     "customerPhone",
     "issueDate",
-    "validDays",
     "paymentMode",
     "profit",
-    "discount",
-    "advance",
     "notes",
   ].forEach((key) => {
     if (els[key]) {
       els[key].addEventListener("input", () => {
-        if (key === "issueDate" || key === "validDays") {
-          updateValidUntilDisplay();
+        if (key === "issueDate") {
           items.forEach((it) => {
             it.validTill = calcWarrantyValidity(els.issueDate.value, it.warranty);
           });
@@ -1557,22 +1095,6 @@ function bindEvents() {
     btnNew.addEventListener("click", () => {
       newInvoice();
       showView("create");
-    });
-  }
-
-  const btnDashNew = document.getElementById("btnDashNew");
-  if (btnDashNew) {
-    btnDashNew.addEventListener("click", () => {
-      newInvoice();
-      showView("create");
-    });
-  }
-
-  const btnConvert = document.getElementById("btnConvertToInvoice");
-  if (btnConvert) {
-    btnConvert.addEventListener("click", () => {
-      const state = getFormState();
-      convertQuotationToInvoice(state);
     });
   }
 
@@ -1614,14 +1136,9 @@ function bindEvents() {
   document.querySelectorAll(".dash-mode-tab").forEach((tab) => {
     tab.addEventListener("click", () => setDashMode(tab.dataset.mode));
   });
-
-  document.querySelectorAll(".doc-filter-tab").forEach((tab) => {
-    tab.addEventListener("click", () => setDocFilter(tab.dataset.typeFilter));
-  });
 }
 
 async function init() {
-  initTheme();
   bindEvents();
 
   if (window.invoiceDb) {
@@ -1630,10 +1147,10 @@ async function init() {
       if (!cloudBadge) return;
       cloudBadge.className = `cloud-badge ${status}`;
       if (status === "online") {
-        cloudBadge.textContent = "☁️ Cloud Live";
+        cloudBadge.textContent = "☁️ Supabase Live";
         cloudBadge.title = "Connected to Supabase PostgreSQL database";
       } else if (status === "local") {
-        cloudBadge.textContent = "☁️ Cloud Ready";
+        cloudBadge.textContent = "☁️ Supabase Ready";
         cloudBadge.title = "Connected to Supabase (run supabase-schema.sql to enable cloud sync)";
       } else {
         cloudBadge.textContent = "☁️ Local Cache";
@@ -1648,7 +1165,7 @@ async function init() {
         renderDashboard();
       }
     } catch (err) {
-      console.warn("Remote document fetch:", err);
+      console.warn("Remote invoice fetch:", err);
     }
   }
 
@@ -1657,20 +1174,15 @@ async function init() {
     applyState(draft);
   } else {
     currentId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-    currentDocType = "invoice";
     applyState({
       id: currentId,
-      type: "invoice",
       customerName: "Raju",
       customerPhone: "7678904532",
       refNo: "38044",
       issueDate: todayISO(),
-      validDays: 15,
       paymentMode: "Paid – UPI / Cash",
       profit: "1500",
-      discount: "500",
-      advance: "0",
-      notes: "Installation and 1st service included.",
+      notes: "",
       items: [
         {
           name: "Aqua RO machine",
@@ -1722,9 +1234,6 @@ if (typeof module !== "undefined" && module.exports) {
     parseWarranty,
     buildWarrantyText,
     calcWarrantyValidity,
-    calcQuotationValidity,
-    generateRefNo,
-    convertQuotationToInvoice,
     numberToWordsIndian,
     getPeriodBounds,
     filterInvoicesByPeriod,
