@@ -1,6 +1,7 @@
 /**
- * INDU RO SERVICE — Database Adapter (Supabase & Local Sync)
+ * Indu Enterprise — Database Adapter (Supabase & Local Sync)
  * Offline-first, timestamp-reconciled, tombstone-protected sync engine
+ * Supports Invoices and Quotations with Discount, Advance & Validity tracking
  */
 
 const SUPABASE_CONFIG = {
@@ -160,6 +161,55 @@ class InvoiceDatabase {
     this.saveSyncQueue(filtered);
   }
 
+  // Helper to retry upsert stripping any columns not yet present in Supabase table
+  async _safeUpsertRow(row) {
+    let res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/invoices`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_CONFIG.anonKey,
+        Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+    });
+
+    if (res.status === 400) {
+      try {
+        const errText = await res.text();
+        const fallbackRow = { ...row };
+        let modified = false;
+
+        const checkColumns = ["profit", "type", "discount", "advance", "valid_days"];
+        for (const col of checkColumns) {
+          if (errText.includes(col) && fallbackRow[col] !== undefined) {
+            delete fallbackRow[col];
+            modified = true;
+          }
+        }
+
+        if (modified) {
+          res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/invoices`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_CONFIG.anonKey,
+              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates,return=minimal",
+            },
+            body: JSON.stringify(fallbackRow),
+            signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+          });
+        }
+      } catch (e) {
+        // Continue with original res
+      }
+    }
+
+    return res;
+  }
+
   // Process any pending offline mutations
   async processSyncQueue() {
     if (this._isSyncing) return;
@@ -184,39 +234,7 @@ class InvoiceDatabase {
             remaining.push(item);
           }
         } else if (item.type === "save") {
-          const row = item.row;
-          let res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/invoices`, {
-            method: "POST",
-            headers: {
-              apikey: SUPABASE_CONFIG.anonKey,
-              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-              "Content-Type": "application/json",
-              Prefer: "resolution=merge-duplicates,return=minimal",
-            },
-            body: JSON.stringify(row),
-            signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
-          });
-
-          // Schema fallback if profit column is not created in DB yet
-          if (res.status === 400 && row.profit !== undefined) {
-            const errText = await res.text();
-            if (errText.includes("profit")) {
-              const fallbackRow = { ...row };
-              delete fallbackRow.profit;
-              res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/invoices`, {
-                method: "POST",
-                headers: {
-                  apikey: SUPABASE_CONFIG.anonKey,
-                  Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-                  "Content-Type": "application/json",
-                  Prefer: "resolution=merge-duplicates,return=minimal",
-                },
-                body: JSON.stringify(fallbackRow),
-                signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
-              });
-            }
-          }
-
+          const res = await this._safeUpsertRow(item.row);
           if (!res.ok && res.status !== 201 && res.status !== 204) {
             remaining.push(item);
           }
@@ -281,7 +299,7 @@ class InvoiceDatabase {
     return merged;
   }
 
-  // Fetch all invoices directly from Supabase (merged with local cache)
+  // Fetch all invoices & quotations directly from Supabase (merged with local cache)
   async fetchInvoices() {
     const local = this.getLocalInvoices();
     const deletedSet = this.getDeletedIds();
@@ -326,7 +344,7 @@ class InvoiceDatabase {
     return sanitizedLocal;
   }
 
-  // Save or update an invoice
+  // Save or update an invoice or quotation
   async saveInvoice(invoice) {
     if (!invoice || !invoice.id) {
       return { success: false, error: "Invalid invoice" };
@@ -334,6 +352,7 @@ class InvoiceDatabase {
 
     // Ensure updatedAt is stamped
     invoice.updatedAt = new Date().toISOString();
+    if (!invoice.type) invoice.type = "invoice";
 
     // 1. Update local cache immediately
     const local = this.getLocalInvoices();
@@ -346,36 +365,7 @@ class InvoiceDatabase {
 
     // 2. Direct Supabase upsert
     try {
-      let res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/invoices`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_CONFIG.anonKey,
-          Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=minimal",
-        },
-        body: JSON.stringify(row),
-        signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
-      });
-
-      // If profit column is not in Supabase schema yet, retry without profit column
-      if (res.status === 400 && row.profit !== undefined) {
-        const errText = await res.text();
-        if (errText.includes("profit")) {
-          const fallbackRow = this.toDbRow(invoice, false);
-          res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/invoices`, {
-            method: "POST",
-            headers: {
-              apikey: SUPABASE_CONFIG.anonKey,
-              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-              "Content-Type": "application/json",
-              Prefer: "resolution=merge-duplicates,return=minimal",
-            },
-            body: JSON.stringify(fallbackRow),
-            signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
-          });
-        }
-      }
+      const res = await this._safeUpsertRow(row);
 
       if (res.ok || res.status === 201 || res.status === 204) {
         this.setStatus("online");
@@ -394,7 +384,7 @@ class InvoiceDatabase {
     return { success: true, localOnly: true };
   }
 
-  // Delete an invoice
+  // Delete an invoice or quotation
   async deleteInvoice(id) {
     if (!id) return true;
     const strId = String(id);
@@ -437,11 +427,15 @@ class InvoiceDatabase {
   toDbRow(inv, includeProfit = true) {
     const row = {
       id: inv.id || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+      type: inv.type === "quotation" ? "quotation" : "invoice",
       ref_no: String(inv.refNo || "").trim(),
       customer_name: String(inv.customerName || "").trim(),
       customer_phone: String(inv.customerPhone || "").trim(),
       issue_date: inv.issueDate || new Date().toISOString().slice(0, 10),
       payment_mode: inv.paymentMode || "Paid – UPI / Cash",
+      discount: parseFloat(inv.discount) || 0,
+      advance: parseFloat(inv.advance) || 0,
+      valid_days: parseInt(inv.validDays ?? inv.valid_days, 10) || 15,
       notes: inv.notes || "",
       items: Array.isArray(inv.items) ? inv.items : [],
       updated_at: inv.updatedAt || new Date().toISOString(),
@@ -456,12 +450,16 @@ class InvoiceDatabase {
   fromDbRow(row) {
     return {
       id: row.id,
+      type: row.type === "quotation" ? "quotation" : "invoice",
       refNo: row.ref_no || row.refNo || "",
       customerName: row.customer_name || row.customerName || "",
       customerPhone: row.customer_phone || row.customerPhone || "",
       issueDate: row.issue_date || row.issueDate || new Date().toISOString().slice(0, 10),
       paymentMode: row.payment_mode || row.paymentMode || "Paid – UPI / Cash",
       profit: row.profit !== undefined && row.profit !== null ? parseFloat(row.profit) : 0,
+      discount: row.discount !== undefined && row.discount !== null ? parseFloat(row.discount) : 0,
+      advance: row.advance !== undefined && row.advance !== null ? parseFloat(row.advance) : 0,
+      validDays: row.valid_days !== undefined && row.valid_days !== null ? parseInt(row.valid_days, 10) : 15,
       notes: row.notes || "",
       items: Array.isArray(row.items) ? row.items : [],
       updatedAt: row.updated_at || row.created_at || new Date().toISOString(),

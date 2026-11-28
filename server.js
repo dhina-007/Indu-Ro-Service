@@ -61,7 +61,7 @@ app.get("/api/health", async (req, res) => {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/`, { headers });
     res.json({
       status: "ok",
-      service: "INDU RO Invoice Service",
+      service: "Indu Enterprise Invoice & Quotation Service",
       database: r.status === 200 ? "connected" : "unreachable",
       port: PORT,
       timestamp: new Date().toISOString(),
@@ -71,7 +71,7 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-// GET all invoices
+// GET all invoices & quotations
 app.get("/api/invoices", async (req, res) => {
   try {
     const r = await fetch(
@@ -88,20 +88,24 @@ app.get("/api/invoices", async (req, res) => {
   }
 });
 
-// POST / PUT invoice (upsert)
+// POST / PUT invoice or quotation (upsert)
 app.post("/api/invoices", async (req, res) => {
   try {
     const inv = req.body;
     const row = {
       id: inv.id,
+      type: inv.type || "invoice",
       ref_no: inv.ref_no || inv.refNo || "",
       customer_name: inv.customer_name || inv.customerName || "",
       customer_phone: inv.customer_phone || inv.customerPhone || "",
-      issue_date: inv.issue_date || inv.issueDate,
+      issue_date: inv.issue_date || inv.issueDate || new Date().toISOString().slice(0, 10),
       payment_mode: inv.payment_mode || inv.paymentMode || "Paid – UPI / Cash",
       profit: parseFloat(inv.profit) || 0,
+      discount: parseFloat(inv.discount) || 0,
+      advance: parseFloat(inv.advance) || 0,
+      valid_days: parseInt(inv.valid_days ?? inv.validDays, 10) || 15,
       notes: inv.notes || "",
-      items: inv.items || [],
+      items: Array.isArray(inv.items) ? inv.items : [],
       updated_at: new Date().toISOString(),
     };
 
@@ -126,7 +130,7 @@ app.post("/api/invoices", async (req, res) => {
   }
 });
 
-// DELETE invoice
+// DELETE invoice or quotation
 app.delete("/api/invoices/:id", async (req, res) => {
   try {
     const id = req.params.id;
@@ -150,5 +154,5 @@ app.get("*", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`INDU RO Invoice Service running on http://localhost:${PORT}`);
+  console.log(`Indu Enterprise Service running on http://localhost:${PORT}`);
 });
