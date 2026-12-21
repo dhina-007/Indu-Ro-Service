@@ -478,7 +478,7 @@ function buildInvoicePdfBlob(state, totals) {
   ops.push(`1 0 0 1 ${colName} ${y} Tm (Item) Tj`);
   ops.push(`1 0 0 1 ${colWarr} ${y} Tm (Warranty) Tj`);
   ops.push("ET");
-  rightText(colQty, y, "Qty", 8, true, rgb(68, 88, 106));
+  rightText(colQty, y, "Qty / Unit", 8, true, rgb(68, 88, 106));
   rightText(colPrice, y, "Price (Rs)", 8, true, rgb(68, 88, 106));
   rightText(colAmt, y, "Amount (Rs)", 8, true, rgb(68, 88, 106));
 
@@ -508,7 +508,8 @@ function buildInvoicePdfBlob(state, totals) {
       ops.push(`1 0 0 1 ${colWarr} ${y} Tm (${pdfEscape(warr)}) Tj`);
       ops.push("ET");
 
-      rightText(colQty, y, formatQty(it.qty), 9.5, false);
+      const qtyStr = formatQty(it.qty) + (it.qtyUnit ? " " + it.qtyUnit : "");
+      rightText(colQty, y, qtyStr, 9.5, false);
       rightText(colPrice, y, formatMoney(it.price), 9.5, false);
       rightText(colAmt, y, formatMoney(amount), 9.5, false);
 

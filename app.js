@@ -428,6 +428,7 @@ function getFormState() {
       warranty: (it.warranty || "").trim(),
       validTill: (it.validTill || "").trim(),
       qty: parseNum(it.qty),
+      qtyUnit: (it.qtyUnit || "").trim(),
       price: parseNum(it.price),
     })),
     updatedAt: new Date().toISOString(),
@@ -520,10 +521,30 @@ function renderItems() {
         </div>
         `}
         ${isNoneWarranty || isLabour ? "" : `
-        <label>
-          <span>Qty</span>
-          <input type="number" data-field="qty" min="0" step="0.01" inputmode="decimal" value="${escapeAttr(it.qty)}" />
-        </label>
+        <div class="field-qty">
+          <div class="warranty-two-inputs">
+            <label>
+              <span>Qty</span>
+              <input type="number" data-field="qty" min="0" step="0.01" inputmode="decimal" value="${escapeAttr(it.qty)}" />
+            </label>
+            <label>
+              <span>Unit</span>
+              <select data-field="qtyUnit">
+                <option value="" ${!it.qtyUnit ? "selected" : ""}>—</option>
+                <option value="Nos" ${it.qtyUnit === "Nos" ? "selected" : ""}>Nos</option>
+                <option value="Pcs" ${it.qtyUnit === "Pcs" ? "selected" : ""}>Pcs</option>
+                <option value="Set" ${it.qtyUnit === "Set" ? "selected" : ""}>Set</option>
+                <option value="Ltr" ${it.qtyUnit === "Ltr" ? "selected" : ""}>Ltr</option>
+                <option value="Kg" ${it.qtyUnit === "Kg" ? "selected" : ""}>Kg</option>
+                <option value="Mtr" ${it.qtyUnit === "Mtr" ? "selected" : ""}>Mtr</option>
+                <option value="Ft" ${it.qtyUnit === "Ft" ? "selected" : ""}>Ft</option>
+                <option value="Box" ${it.qtyUnit === "Box" ? "selected" : ""}>Box</option>
+                <option value="Pack" ${it.qtyUnit === "Pack" ? "selected" : ""}>Pack</option>
+                <option value="Hrs" ${it.qtyUnit === "Hrs" ? "selected" : ""}>Hrs</option>
+              </select>
+            </label>
+          </div>
+        </div>
         `}
         <label>
           <span>Price (₹)</span>
@@ -714,7 +735,7 @@ function updatePreview() {
             <td>${i + 1}</td>
             <td>${escapeHtml(it.name) || "—"}${serialHtml}</td>
             <td>${warrantyHtml}${validityHtml}</td>
-            <td class="n">${formatQty(it.qty)}</td>
+            <td class="n">${formatQty(it.qty)}${it.qtyUnit ? ` ${escapeHtml(it.qtyUnit)}` : ""}</td>
             <td class="n">${formatMoney(it.price)}</td>
             <td class="n">${formatMoney(amount)}</td>
           </tr>`;
