@@ -106,6 +106,22 @@ test("Year filter spans Jan 01 to Dec 31 inclusive", () => {
   assert.deepStrictEqual(filtered.map((x) => x.refNo), ["104", "103", "102"]);
 });
 
+test("Last Year and Lifetime filters return expected records", () => {
+  const ref = new Date(2026, 6, 20);
+  const list = [
+    { id: "1", refNo: "101", issueDate: "2024-05-10" },
+    { id: "2", refNo: "102", issueDate: "2025-01-01" },
+    { id: "3", refNo: "103", issueDate: "2025-12-31" },
+    { id: "4", refNo: "104", issueDate: "2026-07-20" },
+  ];
+  const lastYearRes = app.filterInvoicesByPeriod(list, "last_year", ref);
+  assert.strictEqual(lastYearRes.filtered.length, 2);
+  assert.deepStrictEqual(lastYearRes.filtered.map((x) => x.refNo), ["103", "102"]);
+
+  const lifetimeRes = app.filterInvoicesByPeriod(list, "lifetime", ref);
+  assert.strictEqual(lifetimeRes.filtered.length, 4);
+});
+
 // ---------------------------------------------------------------------
 // Quotation Feature & Validity Tests
 // ---------------------------------------------------------------------

@@ -234,6 +234,7 @@ function parseWarranty(warrantyText) {
 }
 
 function buildWarrantyText(value, unit = "Year") {
+  if (unit === "None") return "";
   if (value === "" || value === null || value === undefined) return "";
   const num = parseInt(value, 10);
   if (isNaN(num) || num <= 0) return "No Warranty";
@@ -476,6 +477,8 @@ function renderItems() {
   if (!els.itemsList) return;
   els.itemsList.innerHTML = "";
   items.forEach((it, index) => {
+    const isNoneWarranty = it.warrantyUnit === "None";
+    const isLabour = Boolean(it.isLabour) || String(it.name || "").trim().toLowerCase() === "labour charges";
     const card = document.createElement("div");
     card.className = "item-card";
     card.dataset.id = it.id;
@@ -489,30 +492,39 @@ function renderItems() {
           <span>Product name</span>
           <input type="text" data-field="name" value="${escapeAttr(it.name)}" placeholder="e.g. Aqua RO machine" />
         </label>
+        ${isNoneWarranty || isLabour ? "" : `
         <label class="field-serial">
           <span>Serial No (optional)</span>
           <input type="text" data-field="serialNo" value="${escapeAttr(it.serialNo)}" placeholder="e.g. SN-12345" />
         </label>
+        `}
+        ${isLabour ? "" : `
         <div class="field-warranty">
           <div class="warranty-two-inputs">
+            ${isNoneWarranty ? "" : `
             <label>
               <span>No . of Yr/month</span>
               <input type="number" data-field="warrantyValue" min="0" step="1" inputmode="numeric" value="${escapeAttr(it.warrantyValue)}" placeholder="e.g. 1" />
             </label>
+            `}
             <label>
-              <span>Month or Year</span>
+              <span>Warranty</span>
               <select data-field="warrantyUnit">
                 <option value="Year" ${it.warrantyUnit === "Year" ? "selected" : ""}>Year</option>
                 <option value="Month" ${it.warrantyUnit === "Month" ? "selected" : ""}>Month</option>
+                <option value="None" ${it.warrantyUnit === "None" ? "selected" : ""}>None</option>
               </select>
             </label>
           </div>
           <span class="valid-till-hint" data-hint>${it.validTill ? `Valid till ${escapeHtml(it.validTill)}` : ""}</span>
         </div>
+        `}
+        ${isNoneWarranty || isLabour ? "" : `
         <label>
           <span>Qty</span>
           <input type="number" data-field="qty" min="0" step="0.01" inputmode="decimal" value="${escapeAttr(it.qty)}" />
         </label>
+        `}
         <label>
           <span>Price (₹)</span>
           <input type="number" data-field="price" min="0" step="0.01" inputmode="decimal" value="${escapeAttr(it.price)}" />
@@ -537,8 +549,19 @@ function renderItems() {
         it[field] = el.value !== "" ? parseNum(el.value) : "";
       }
       if (field === "warrantyValue" || field === "warrantyUnit") {
+        if (it.warrantyUnit === "None") {
+          it.warrantyValue = "";
+          it.serialNo = "";
+          it.qty = 1;
+        }
         it.warranty = buildWarrantyText(it.warrantyValue, it.warrantyUnit);
         it.validTill = calcWarrantyValidity(els.issueDate.value, it.warranty);
+        if (field === "warrantyUnit") {
+          renderItems();
+          updatePreview();
+          persistDraft();
+          return;
+        }
         hintEl.textContent = it.validTill ? `Valid till ${it.validTill}` : "";
       }
       const updatedTotal = roundPaise(parseNum(it.qty) * parseNum(it.price));
@@ -979,6 +1002,23 @@ function getPeriodBounds(period, refDate = new Date()) {
     };
   }
 
+  if (period === "last_year") {
+    const prevY = y - 1;
+    return {
+      start: `${prevY}-01-01`,
+      end: `${prevY}-12-31`,
+      label: `Last Year (${prevY})`,
+    };
+  }
+
+  if (period === "lifetime") {
+    return {
+      start: "0000-01-01",
+      end: "9999-12-31",
+      label: "All Time (Lifetime)",
+    };
+  }
+
   // Year filter
   return {
     start: `${y}-01-01`,
@@ -1326,6 +1366,23 @@ function bindEvents() {
 
   const btnAddItem = document.getElementById("btnAddItem");
   if (btnAddItem) btnAddItem.addEventListener("click", () => addItem());
+
+  const btnAddLabour = document.getElementById("btnAddLabour");
+  if (btnAddLabour) {
+    btnAddLabour.addEventListener("click", () =>
+      addItem({
+        name: "Labour Charges",
+        serialNo: "",
+        warrantyValue: "",
+        warrantyUnit: "None",
+        warranty: "",
+        validTill: "",
+        qty: 1,
+        price: "",
+        isLabour: true,
+      })
+    );
+  }
 
   const btnSave = document.getElementById("btnSave");
   if (btnSave) btnSave.addEventListener("click", saveInvoice);

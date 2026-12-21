@@ -61,6 +61,8 @@
         <button type="button" class="period-tab" data-period="week" role="tab" aria-selected="false">Week</button>
         <button type="button" class="period-tab" data-period="month" role="tab" aria-selected="false">Month</button>
         <button type="button" class="period-tab" data-period="year" role="tab" aria-selected="false">Year</button>
+        <button type="button" class="period-tab" data-period="last_year" role="tab" aria-selected="false">Last Year</button>
+        <button type="button" class="period-tab" data-period="lifetime" role="tab" aria-selected="false">Lifetime</button>
       </div>
 
       <div class="dash-stats">
@@ -151,7 +153,10 @@
 
           <div class="items-header">
             <h3>Products</h3>
-            <button type="button" class="btn btn-sm btn-primary" id="btnAddItem">+ Add item</button>
+            <div style="display:flex;gap:0.4rem;">
+              <button type="button" class="btn btn-sm btn-secondary" id="btnAddLabour">+ Labour</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnAddItem">+ Add item</button>
+            </div>
           </div>
 
           <div class="items-list" id="itemsList"></div>
